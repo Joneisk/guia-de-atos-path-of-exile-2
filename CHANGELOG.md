@@ -2,6 +2,11 @@
 
 Mudanças do Guia Campanha PoE2. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.0.1] — 2026-12-20
+
+### Corrigido
+- No Windows com escala de tela (125%, 150%…), a caixa crescia até ocupar a largura da tela. Agora ela fica sempre com 320 px.
+
 ## [1.0.0] — 2026-12-20
 
 Primeira versão do Guia Campanha PoE2, feita a partir do ExileXP 0.1.2.

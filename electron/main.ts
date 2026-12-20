@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClientLogTail } from "./clientLogTail.js";
+import { OVERLAY_WIDTH, fitHeight } from "./windowSize.js";
 import { createFocusWatcher } from "./focusWatcher.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -24,7 +25,6 @@ let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let clickThrough = false;
 let desiredHeight = 390;
-let desiredWidth = 320;
 // Tracks Ctrl+Shift+H state: when true, the user explicitly hid the window
 // and the focus-watcher must not re-show it on the next foreground change.
 // Cleared when the user presses Ctrl+Shift+H again to bring the window back.
@@ -125,7 +125,7 @@ function clampToWorkArea(state: WindowState, width: number, height: number): Win
 }
 
 function createWindow() {
-	const initialWidth = 320;
+	const initialWidth = OVERLAY_WIDTH;
 	const initialHeight = 390;
 	const saved = loadWindowState();
 	const initialPos = saved
@@ -176,8 +176,8 @@ function createWindow() {
 
 	// Block user drag-resize by setting min == max to the current size.
 	// Updated whenever the IPC handler resizes the window.
-	win.setMinimumSize(desiredWidth, desiredHeight);
-	win.setMaximumSize(desiredWidth, desiredHeight);
+	win.setMinimumSize(OVERLAY_WIDTH, desiredHeight);
+	win.setMaximumSize(OVERLAY_WIDTH, desiredHeight);
 
 	if (isDev) {
 		win.loadURL("http://localhost:5173");
@@ -334,22 +334,10 @@ app.whenReady().then(() => {
 
 	ipcMain.on("overlay:set-height", (_event, height: number) => {
 		if (!win) return;
-		const [width] = win.getSize();
-		const [, winY] = win.getPosition();
 		const { workArea } = screen.getDisplayMatching(win.getBounds()) ?? screen.getPrimaryDisplay();
-		const maxH = workArea.y + workArea.height - winY - 8;
-		const newH = Math.min(Math.max(Math.ceil(height), 80), maxH);
-		// Briefly drop the min/max lock so setSize can change the window size,
-		// then re-pin to the new dimensions so the user still can't drag-resize.
-		win.setMinimumSize(0, 0);
-		win.setMaximumSize(0, 0);
-		win.setSize(width, newH);
-		win.setMinimumSize(width, newH);
-		win.setMaximumSize(width, newH);
-		desiredHeight = newH;
-		desiredWidth = width;
+		desiredHeight = fitHeight(win, height, workArea);
 		const [actualW, actualH] = win.getSize();
-		console.log(`[overlay] resize requested=${height} → applied=${newH}, actual=${actualW}x${actualH}`);
+		console.log(`[overlay] resize requested=${height} → applied=${desiredHeight}, actual=${actualW}x${actualH}`);
 	});
 
 	ipcMain.handle("overlay:set-click-through", (_event, value: boolean) => {
