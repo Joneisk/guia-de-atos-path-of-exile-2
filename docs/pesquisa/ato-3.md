@@ -8,7 +8,11 @@
 
 ## Divergências e decisões
 
-(preenchido abaixo por ato)
+- **Níveis:** usados os do jogo 1.0 (ex. Jungle Ruins 34, Black Chambers 45); o guia usa níveis de personagem.
+- **Bônus permanentes:** Silverfist +2 pontos, Blackjaw +10% res. a fogo, Ignagduk +30 Espírito, 2ª Ascensão, Orok Poison (escolha permanente) — Domistae e ExileXP concordam. Altar de Aggorat: +2 pontos nos dois.
+- **Sacrificial Heart:** o Domistae marca o farm como opcional, mas o coração é necessário para os +2 pontos de Aggorat; aqui ele é passo principal.
+- **Trial of Chaos:** G3_10 e G3_10_Airlock (The Temple of Chaos) ficam na mesma zona.
+- **Mecânica da liga (Crag Tooth, Fate of the Vaal):** fora do guia.
 
 ## Texto extraído do guia Domistae
 

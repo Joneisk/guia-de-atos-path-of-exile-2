@@ -8,7 +8,12 @@
 
 ## Divergências e decisões
 
-(preenchido abaixo por ato)
+- **Níveis:** usados os do jogo 1.0.
+- **Trial of the Ancestors:** o ExileXP (0.5) diz "fale com Hinekora", o Domistae (1.0) "entregue a Silver Coin à Navali"; os dois dão +2 pontos. Seguimos o Domistae.
+- **Tattoos (Halls of the Dead):** +5% res. ou +5 atributo por teste — Domistae e ExileXP concordam.
+- **Shark Fin / Kaimana:** escolha permanente; só no Domistae 1.0 → não confirmado.
+- **Esconderijo (Shoreline Hideout, ID MapHideoutShoreline_Claimable):** fica fora dos dados de propósito; o jogador volta ao esconderijo o jogo todo e o overlay não deve pular para o Ato 4 por isso.
+- **Isle of Decay (G4_9_) e Brinerot Cove (G4_14):** existem nos dados do jogo, mas o guia não passa por elas; ficam fora.
 
 ## Texto extraído do guia Domistae
 

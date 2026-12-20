@@ -16,6 +16,6 @@ describe("dados da campanha", () => {
 	});
 
 	it("tem os atos prontos, em ordem", () => {
-		expect(campaign.map((a) => a.id)).toEqual(["ato1", "ato2"]);
+		expect(campaign.map((a) => a.id)).toEqual(["ato1", "ato2", "ato3", "ato4"]);
 	});
 });

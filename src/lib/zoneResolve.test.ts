@@ -106,6 +106,20 @@ describe("pickHit", () => {
 		expect(pickHit([h1, h3], { actId: "ato1", zoneIndex: 0 }, () => true)).toEqual(h1);
 	});
 
+	it("prefere a visita do próximo ato a voltar no ato atual", () => {
+		const proximoAto: ZoneHit = { actId: "ato2", zoneIndex: 0 };
+		expect(pickHit([h1, proximoAto], { actId: "ato1", zoneIndex: 3 }, () => true)).toEqual(proximoAto);
+		expect(pickHit([h1, proximoAto], { actId: "ato1", zoneIndex: 3 }, () => false)).toEqual(proximoAto);
+	});
+
+	it("volta para uma visita anterior ainda não concluída", () => {
+		expect(pickHit([h1], { actId: "ato2", zoneIndex: 0 }, () => false)).toEqual(h1);
+	});
+
+	it("fica parado quando todas as visitas ficaram para trás e foram concluídas", () => {
+		expect(pickHit([h1, h3], { actId: "ato2", zoneIndex: 0 }, () => true)).toBeNull();
+	});
+
 	it("devolve null sem candidatos", () => {
 		expect(pickHit([], { actId: "ato1", zoneIndex: 0 }, () => false)).toBeNull();
 	});

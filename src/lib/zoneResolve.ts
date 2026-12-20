@@ -49,17 +49,27 @@ export function resolveName(index: ZoneIndex, name: string): ZoneHit[] {
 	return index.byName.get(normalizeName(name)) ?? [];
 }
 
-// Entre várias zonas possíveis (cidade visitada duas vezes), escolhe a do ato
-// atual que está à frente do jogador e ainda não foi concluída.
+const actNumber = (id: ActId) => Number(id.slice(3));
+
+function isAhead(c: ZoneHit, current: ZoneHit): boolean {
+	const diff = actNumber(c.actId) - actNumber(current.actId);
+	return diff > 0 || (diff === 0 && c.zoneIndex >= current.zoneIndex);
+}
+
+// Entre várias zonas possíveis (cidade visitada mais de uma vez), escolhe a que
+// está à frente do jogador — de preferência no ato atual — e ainda não foi
+// concluída. Se todas ficaram para trás, só volta para uma não concluída;
+// senão devolve null e o overlay fica onde está.
 export function pickHit(
 	candidates: ZoneHit[],
 	current: ZoneHit,
 	isZoneDone: (h: ZoneHit) => boolean
 ): ZoneHit | null {
-	if (candidates.length === 0) return null;
-	const sameAct = candidates.filter((c) => c.actId === current.actId);
-	const pool = sameAct.length > 0 ? sameAct : candidates;
-	const ahead = pool.filter((c) => c.actId !== current.actId || c.zoneIndex >= current.zoneIndex);
-	const search = ahead.length > 0 ? ahead : pool;
-	return search.find((c) => !isZoneDone(c)) ?? search[0];
+	const ahead = candidates.filter((c) => isAhead(c, current));
+	if (ahead.length > 0) {
+		const sameAct = ahead.filter((c) => c.actId === current.actId);
+		const search = sameAct.length > 0 ? sameAct : ahead;
+		return search.find((c) => !isZoneDone(c)) ?? search[0];
+	}
+	return candidates.find((c) => !isZoneDone(c)) ?? null;
 }
