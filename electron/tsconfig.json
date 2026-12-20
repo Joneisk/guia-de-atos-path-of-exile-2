@@ -7,7 +7,16 @@
 		"esModuleInterop": true,
 		"skipLibCheck": true,
 		"outDir": "../dist-electron",
-		"types": ["node", "electron"]
+		"types": [
+			"node",
+			"electron"
+		]
 	},
-	"include": ["./**/*.ts", "./**/*.cts"]
+	"include": [
+		"./**/*.ts",
+		"./**/*.cts"
+	],
+	"exclude": [
+		"./**/*.test.ts"
+	]
 }
