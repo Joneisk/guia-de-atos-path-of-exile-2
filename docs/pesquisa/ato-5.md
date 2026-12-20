@@ -8,7 +8,13 @@
 
 ## Divergências e decisões
 
-(preenchido abaixo por ato)
+- **Status das fontes:** o próprio Domistae marca o Ato 5 como "primeira versão, ainda não conferida passo a passo no jogo". Os dados do jogo 1.0.0.5.3 confirmam áreas, níveis e bosses (ex. G5_3_1 RatKing, G5_6 CyclopsBoss, G5_8_2 PrimordialBlightedCore, G5_16 LumeriusBoss).
+- **Bônus permanentes (Domistae + busca concordam):** +5% vida (Cisterns: ninhos + frasco do Elwynian), +40 Espírito (Blighted Crypt, Gemcrust Skull), Livro de Especialização na Grand Arena (Thrax) e no Den of Pleasure (Armando).
+- **Tipo dos pontos dos Livros:** Domistae e a maioria das buscas dizem "+2 pontos de passiva"; um resumo diz "pontos de set de arma". Marcado como não confirmado.
+- **Ring of Statues:** fontes divergem (acessório único aleatório, anel raro/único ou Lapis Amulet). Não confirmado.
+- **Rafe's Stash:** o próprio Domistae diz que os guias divergem sobre como abrir. Não confirmado.
+- **Opcionais só de loot:** só uma fonte (Domistae) → marcados como não confirmados.
+- **Kingsmarch no início do ato:** zona extra com G4_town para o overlay seguir para o Ato 5 quando o jogador volta a Kingsmarch.
 
 ## Texto extraído do guia Domistae
 

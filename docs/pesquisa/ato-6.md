@@ -8,7 +8,11 @@
 
 ## Divergências e decisões
 
-(preenchido abaixo por ato)
+- **Status das fontes:** o Domistae marca o Ato 6 como "primeira versão". Os dados do jogo confirmam áreas, níveis e bosses (AsalaDreamBoss, DreamDoryani, TavakaiDreamBoss, CountessDreamBoss, TheBeast).
+- **Bônus permanentes:** Livro de Especialização da Oriana e conversa final com o Doryani no Ziggurat Refuge, +2 cada — Domistae e busca concordam na quantidade; o tipo (passiva ou set de arma) diverge → não confirmado.
+- **Kaladi (Asala's Dream):** único grátis — Domistae e busca concordam (detalhes de como escolher divergem).
+- **Shell of Akoya / Jade Amulet:** só no Domistae → não confirmado.
+- **The Ziggurat Refuge:** ID G_Endgame_Town (cidade do endgame).
 
 ## Texto extraído do guia Domistae
 
