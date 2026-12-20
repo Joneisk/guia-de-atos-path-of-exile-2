@@ -1,28 +1,27 @@
 import { useEffect, useRef, useState } from "react";
-import type { ProfileId } from "../types/guide";
-import { profiles } from "../data/profiles/index";
+import { STORAGE_PREFIX, fromBase64Utf8, toBase64Utf8 } from "../lib/storage";
 
 function formatAgo(at: number): string {
 	const s = Math.max(0, Math.round((Date.now() - at) / 1000));
-	if (s < 60) return `${s}s ago`;
-	if (s < 3600) return `${Math.round(s / 60)}m ago`;
-	return `${Math.round(s / 3600)}h ago`;
+	if (s < 60) return `há ${s} s`;
+	if (s < 3600) return `há ${Math.round(s / 60)} min`;
+	return `há ${Math.round(s / 3600)} h`;
 }
 
-type CharacterRecord = { class: ProfileId; createdAt: number };
+export type CharacterRecord = { createdAt: number };
+export type DetectedArea = { label: string; at: number; unknown?: boolean };
 
 type Props = {
-	profile: ProfileId;
 	autodetect: "on" | "off";
 	autocompleteOnLeave: "on" | "off";
 	clientLogPath: string;
 	defaultClientLogPath: string;
-	lastDetectedZone: { name: string; at: number; unmapped?: boolean } | null;
+	lastDetected: DetectedArea | null;
 	focusTracking: "on" | "off";
 	learnedMap: Record<string, string>;
+	zoneLabel: (zoneId: string) => string;
 	characters: Record<string, CharacterRecord>;
 	activeCharacter: string;
-	onProfileChange: (p: ProfileId) => void;
 	onCharacterChange: (name: string) => void;
 	onDeleteCharacter: (name: string) => void;
 	onAutodetectChange: (v: "on" | "off") => void;
@@ -31,22 +30,24 @@ type Props = {
 	onFocusTrackingChange: (v: "on" | "off") => void;
 	onDeleteLearned: (raw: string) => void;
 	onClearAllLearned: () => void;
-	onResetProfile: () => void;
+	onResetCharacter: () => void;
 	onResetAll: () => void;
 };
 
+const EXPORT_APP = "guia-campanha-poe2";
+const EXPORT_VERSION = 1;
+
 export default function SettingsPanel({
-	profile,
 	autodetect,
 	autocompleteOnLeave,
 	clientLogPath,
 	defaultClientLogPath,
-	lastDetectedZone,
+	lastDetected,
 	focusTracking,
 	learnedMap,
+	zoneLabel,
 	characters,
 	activeCharacter,
-	onProfileChange,
 	onCharacterChange,
 	onDeleteCharacter,
 	onAutodetectChange,
@@ -55,7 +56,7 @@ export default function SettingsPanel({
 	onFocusTrackingChange,
 	onDeleteLearned,
 	onClearAllLearned,
-	onResetProfile,
+	onResetCharacter,
 	onResetAll,
 }: Props) {
 	const [toast, setToast] = useState<string | null>(null);
@@ -63,92 +64,72 @@ export default function SettingsPanel({
 	const [newCharName, setNewCharName] = useState("");
 	const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-	function handleAddCharacter() {
-		const name = newCharName.trim();
-		if (!name) return;
-		if (characters[name]) {
-			showToast(`Character "${name}" already exists`);
-			return;
-		}
-		onCharacterChange(name);
-		setNewCharName("");
-		showToast(`Switched to "${name}"`);
-	}
-
-	function handleSelectCharacter(name: string) {
-		if (name === activeCharacter) return;
-		onCharacterChange(name);
-	}
-
-	function handleDeleteCharacterClick(name: string) {
-		if (!confirm(`Delete character "${name}" and wipe its progress? This can't be undone.`)) return;
-		onDeleteCharacter(name);
-		showToast(`Deleted "${name}"`);
-	}
-
-	// Force re-render every 5s so the "X ago" timestamp updates while the
-	// settings panel is open.
-	const [, setTick] = useState(0);
-	useEffect(() => {
-		if (!lastDetectedZone) return;
-		const id = setInterval(() => setTick((n) => n + 1), 5000);
-		return () => clearInterval(id);
-	}, [lastDetectedZone]);
-
 	function showToast(msg: string) {
 		if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
 		setToast(msg);
 		toastTimerRef.current = setTimeout(() => setToast(null), 2000);
 	}
 
+	function handleAddCharacter() {
+		const name = newCharName.trim();
+		if (!name) return;
+		if (characters[name]) {
+			showToast(`O personagem "${name}" já existe`);
+			return;
+		}
+		onCharacterChange(name);
+		setNewCharName("");
+		showToast(`Agora em "${name}"`);
+	}
+
+	function handleDeleteCharacterClick(name: string) {
+		if (!confirm(`Apagar o personagem "${name}" e todo o progresso dele? Não dá para desfazer.`)) return;
+		onDeleteCharacter(name);
+		showToast(`"${name}" apagado`);
+	}
+
+	// Atualiza o "há X s" a cada 5 s enquanto as configurações estão abertas.
+	const [, setTick] = useState(0);
+	useEffect(() => {
+		if (!lastDetected) return;
+		const id = setInterval(() => setTick((n) => n + 1), 5000);
+		return () => clearInterval(id);
+	}, [lastDetected]);
+
 	async function handleBrowse() {
 		const result = await window.overlay?.pickClientLogPath();
-		if (result === null || result === undefined) return; // cancelled
+		if (result === null || result === undefined) return; // cancelado
 		if (result === "not-found") {
-			showToast("Client.txt not found in that folder");
+			showToast("Não achei o Client.txt nessa pasta");
 			return;
 		}
 		onClientLogPathChange(result);
-		showToast("Client.txt path updated");
+		showToast("Pasta atualizada");
 	}
 
 	function handleResetPath() {
 		onClientLogPathChange("");
-		showToast(defaultClientLogPath ? "Reverted to auto-detected path" : "Cleared override");
+		showToast(defaultClientLogPath ? "Voltou para a pasta automática" : "Pasta escolhida removida");
 	}
 
+	// Exporta tudo o que o app guarda (progresso, personagens, áreas aprendidas, opções).
 	function buildExportPayload() {
-		const progress: Record<string, Record<string, boolean>> = {};
-		const zoneByAct: Record<string, Record<string, number>> = {};
-		for (const { id: profileId } of profiles) {
-			const raw = localStorage.getItem(`poe2-overlay-progress:${profileId}`);
-			progress[profileId] = raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
-			const rawZone = localStorage.getItem(`poe2-overlay-active-zone-by-act:${profileId}`);
-			zoneByAct[profileId] = rawZone ? (JSON.parse(rawZone) as Record<string, number>) : {};
+		const data: Record<string, string> = {};
+		for (let i = 0; i < localStorage.length; i++) {
+			const key = localStorage.key(i);
+			if (key && key.startsWith(STORAGE_PREFIX)) data[key] = localStorage.getItem(key) ?? "";
 		}
-		return {
-			app: "exilexp",
-			version: 3,
-			exportedAt: new Date().toISOString(),
-			profile,
-			progress,
-			activeZoneByAct: zoneByAct,
-			activeActId: localStorage.getItem("poe2-overlay-active-act") ?? "act1",
-			settings: {
-				autodetect,
-				clientLogPath: clientLogPath || null,
-			},
-		};
+		return { app: EXPORT_APP, version: EXPORT_VERSION, exportedAt: new Date().toISOString(), data };
 	}
 
 	async function handleExport() {
-		const payload = buildExportPayload();
-		const encoded = btoa(JSON.stringify(payload));
+		const encoded = toBase64Utf8(JSON.stringify(buildExportPayload()));
 		try {
 			await navigator.clipboard.writeText(encoded);
-			showToast("Copied to clipboard!");
+			showToast("Copiado!");
 		} catch {
-			showToast("Copy failed — use Ctrl+C from the text below");
+			setImportText(encoded);
+			showToast("Não deu para copiar — o texto está na caixa abaixo");
 		}
 	}
 
@@ -156,104 +137,74 @@ export default function SettingsPanel({
 		const trimmed = importText.trim();
 		if (!trimmed) return;
 		try {
-			const payload = JSON.parse(atob(trimmed)) as {
+			const payload = JSON.parse(fromBase64Utf8(trimmed)) as {
 				app?: string;
 				version?: number;
-				progress?: Record<string, Record<string, boolean>>;
-				activeZoneByAct?: Record<string, Record<string, number>>;
-				activeActId?: string;
-				profile?: string;
-				settings?: { autodetect?: string; clientLogPath?: string | null };
+				data?: Record<string, string>;
 			};
-			if (payload.app !== "exilexp") {
-				showToast("Invalid export — not an ExileXP backup");
+			if (payload.app !== EXPORT_APP || typeof payload.version !== "number" || !payload.data) {
+				showToast("Esse texto não é um progresso exportado deste app");
 				return;
 			}
-			if (typeof payload.version !== "number" || payload.version < 3) {
-				showToast("Unsupported version — only v3+ supported");
-				return;
-			}
-			if (!confirm("Import progress? This will overwrite current data and reload.")) return;
-
-			// Write all keys
-			if (payload.progress) {
-				for (const [profileId, data] of Object.entries(payload.progress)) {
-					localStorage.setItem(`poe2-overlay-progress:${profileId}`, JSON.stringify(data));
-				}
-			}
-			if (payload.activeZoneByAct) {
-				for (const [profileId, data] of Object.entries(payload.activeZoneByAct)) {
-					localStorage.setItem(`poe2-overlay-active-zone-by-act:${profileId}`, JSON.stringify(data));
-				}
-			}
-			if (payload.activeActId) {
-				localStorage.setItem("poe2-overlay-active-act", payload.activeActId);
-			}
-			if (payload.profile) {
-				localStorage.setItem("poe2-overlay-profile", payload.profile);
-			}
-			if (payload.settings) {
-				if (payload.settings.autodetect) {
-					localStorage.setItem("poe2-overlay-autodetect", payload.settings.autodetect);
-				}
-				if (payload.settings.clientLogPath != null) {
-					localStorage.setItem("poe2-overlay-client-log-path", payload.settings.clientLogPath);
-				}
+			if (!confirm("Importar o progresso? Isso substitui os dados atuais e recarrega o overlay.")) return;
+			for (const [key, value] of Object.entries(payload.data)) {
+				if (key.startsWith(STORAGE_PREFIX) && typeof value === "string") localStorage.setItem(key, value);
 			}
 			location.reload();
 		} catch {
-			showToast("Failed to parse import — is it a valid ExileXP export?");
+			showToast("Não consegui ler esse texto — confira se copiou tudo");
 		}
 	}
 
-	function handleResetProfile() {
-		if (!confirm(`Reset progress for "${activeCharacter}" (${profile})? Other characters are not affected.`)) return;
-		onResetProfile();
+	function handleResetCharacter() {
+		if (!confirm(`Zerar o progresso de "${activeCharacter}"? Os outros personagens não mudam.`)) return;
+		onResetCharacter();
 	}
 
 	function handleResetAll() {
-		if (!confirm("Reset EVERYTHING? All profiles, settings, and progress will be cleared.")) return;
+		if (!confirm("Zerar TUDO? Personagens, progresso, áreas aprendidas e opções serão apagados.")) return;
 		onResetAll();
 	}
 
 	const effectivePath = clientLogPath || defaultClientLogPath || null;
 	const isAutoDetected = !clientLogPath && !!defaultClientLogPath;
-	// Display only the PoE2 folder — strip the trailing /logs/Client.txt that we use internally.
-	const displayFolder = effectivePath
-		? effectivePath.replace(/[/\\]logs[/\\]Client\.txt$/i, "")
-		: null;
+	// Mostra só a pasta do jogo, sem o /logs/Client.txt do final.
+	const displayFolder = effectivePath ? effectivePath.replace(/[/\\]logs[/\\]Client\.txt$/i, "") : null;
+	const learnedEntries = Object.entries(learnedMap).sort(([a], [b]) => a.localeCompare(b));
+	const characterNames = Object.keys(characters).sort((a, b) => a.localeCompare(b));
 
 	return (
-		<div className="settingsPanel">
+		<div className="settingsPanel" data-testid="settings-panel">
 			{toast && <div className="settingsToast">{toast}</div>}
 
-			{/* Character */}
+			{/* Personagem */}
 			<div className="settingsRow settingsRow--column">
-				<span className="settingsLabel">Character</span>
+				<span className="settingsLabel">Personagem</span>
 				<div className="settingsPathRow">
 					<select
 						className="settingsInput"
 						value={activeCharacter}
-						onChange={(e) => handleSelectCharacter(e.target.value)}
+						onChange={(e) => {
+							if (e.target.value !== activeCharacter) onCharacterChange(e.target.value);
+						}}
 					>
-						{Object.keys(characters).length === 0 && (
-							<option value={activeCharacter}>{activeCharacter}</option>
-						)}
-						{Object.entries(characters)
-							.sort(([a], [b]) => a.localeCompare(b))
-							.map(([name, rec]) => (
-								<option key={name} value={name}>
-									{name} [{rec.class}]
-								</option>
-							))}
+						{!characters[activeCharacter] && <option value={activeCharacter}>{activeCharacter}</option>}
+						{characterNames.map((name) => (
+							<option key={name} value={name}>
+								{name}
+							</option>
+						))}
 					</select>
-					{characters[activeCharacter] && Object.keys(characters).length > 1 && (
+					{characters[activeCharacter] && characterNames.length > 1 && (
 						<button
 							className="settingsLinkBtn"
-							onClick={(e) => { e.currentTarget.blur(); handleDeleteCharacterClick(activeCharacter); }}
-							title={`Delete ${activeCharacter}`}
+							onClick={(e) => {
+								e.currentTarget.blur();
+								handleDeleteCharacterClick(activeCharacter);
+							}}
+							title={`Apagar ${activeCharacter}`}
 						>
-							Delete
+							Apagar
 						</button>
 					)}
 				</div>
@@ -261,42 +212,29 @@ export default function SettingsPanel({
 					<input
 						type="text"
 						className="settingsInput"
-						placeholder="New character name…"
+						placeholder="Nome do novo personagem…"
 						value={newCharName}
 						onChange={(e) => setNewCharName(e.target.value)}
-						onKeyDown={(e) => { if (e.key === "Enter") handleAddCharacter(); }}
+						onKeyDown={(e) => {
+							if (e.key === "Enter") handleAddCharacter();
+						}}
 						maxLength={48}
 					/>
 					<button
 						className="settingsActionBtn"
-						onClick={(e) => { e.currentTarget.blur(); handleAddCharacter(); }}
+						onClick={(e) => {
+							e.currentTarget.blur();
+							handleAddCharacter();
+						}}
 						disabled={!newCharName.trim()}
 					>
-						Add
+						Adicionar
 					</button>
 				</div>
-				<span className="settingsMuted">
-					Each character has its own progress slot. The class profile below applies to the active character.
-				</span>
+				<span className="settingsMuted">Cada personagem tem o próprio progresso.</span>
 			</div>
 
-			{/* Profile */}
-			<div className="settingsRow">
-				<span className="settingsLabel">Class profile</span>
-				<div className="settingsSegmented">
-					{profiles.map((p) => (
-						<button
-							key={p.id}
-							className={`settingsSegBtn${profile === p.id ? " settingsSegBtn--active" : ""}`}
-							onClick={(e) => { e.currentTarget.blur(); onProfileChange(p.id); }}
-						>
-							{p.label}
-						</button>
-					))}
-				</div>
-			</div>
-
-			{/* Autodetect */}
+			{/* Detecção */}
 			<div className="settingsRow settingsRow--column">
 				<label className="settingsCheckLabel">
 					<input
@@ -305,7 +243,7 @@ export default function SettingsPanel({
 						checked={autodetect === "on"}
 						onChange={(e) => onAutodetectChange(e.target.checked ? "on" : "off")}
 					/>
-					<span className="settingsLabel">Autodetect zone</span>
+					<span className="settingsLabel">Detectar área automaticamente</span>
 				</label>
 				<label className="settingsCheckLabel">
 					<input
@@ -314,7 +252,7 @@ export default function SettingsPanel({
 						checked={focusTracking === "on"}
 						onChange={(e) => onFocusTrackingChange(e.target.checked ? "on" : "off")}
 					/>
-					<span className="settingsLabel">Only show overlay when Path of Exile 2 is focused</span>
+					<span className="settingsLabel">Esconder quando o jogo não estiver em foco</span>
 				</label>
 				<label className="settingsCheckLabel">
 					<input
@@ -323,71 +261,70 @@ export default function SettingsPanel({
 						checked={autocompleteOnLeave === "on"}
 						onChange={(e) => onAutocompleteOnLeaveChange(e.target.checked ? "on" : "off")}
 					/>
-					<span className="settingsLabel">Auto-complete previous zone when entering a new one</span>
+					<span className="settingsLabel">Concluir a área anterior ao entrar na próxima</span>
 				</label>
-				{autocompleteOnLeave === "on" && (
-					<span className="settingsMuted">
-						Treats the overlay like a read-only progress tracker. The Complete button still works for manual control.
-					</span>
-				)}
-				{lastDetectedZone ? (
-					lastDetectedZone.unmapped ? (
+				{lastDetected ? (
+					lastDetected.unknown ? (
 						<span className="settingsMuted">
-							Detected unknown area ID:{" "}
-							<strong style={{ color: "var(--text-gold)" }}>{lastDetectedZone.name}</strong>
-							{" — "}{formatAgo(lastDetectedZone.at)}.<br />
-							Close Settings and click the correct zone within 60 s to teach the overlay this mapping.
+							Área desconhecida: <strong className="settingsStrong">{lastDetected.label}</strong> —{" "}
+							{formatAgo(lastDetected.at)}.<br />
+							Feche as Configurações e clique na área certa em até 60 s para o overlay aprender.
 						</span>
 					) : (
 						<span className="settingsMuted">
-							Last detected: <strong style={{ color: "var(--text-gold)" }}>{lastDetectedZone.name}</strong>
-							{" — "}{formatAgo(lastDetectedZone.at)}
+							Última área detectada: <strong className="settingsStrong">{lastDetected.label}</strong> —{" "}
+							{formatAgo(lastDetected.at)}
 						</span>
 					)
 				) : (
 					<span className="settingsMuted">
-						No zone detected yet. Enter or re-enter a zone in PoE2 to verify the tail is working.
+						Nenhuma área detectada ainda. Entre numa área no jogo para testar a leitura do log.
 					</span>
 				)}
 			</div>
 
-			{/* Path of Exile 2 folder */}
+			{/* Pasta do jogo */}
 			<div className="settingsRow settingsRow--column">
-				<span className="settingsLabel">Path of Exile 2 folder</span>
+				<span className="settingsLabel">Pasta do Path of Exile 2</span>
 				<div className="settingsPathRow">
-					<button className="settingsActionBtn" onClick={handleBrowse} title="Pick your Path of Exile 2 install folder — Client.txt is located automatically">
-						Browse…
+					<button
+						className="settingsActionBtn"
+						onClick={handleBrowse}
+						title="Escolha a pasta onde o Path of Exile 2 está instalado — o Client.txt é achado sozinho"
+					>
+						Procurar…
 					</button>
 					{clientLogPath && (
-						<button className="settingsLinkBtn" onClick={handleResetPath} title="Revert to auto-detected">
-							Reset
+						<button className="settingsLinkBtn" onClick={handleResetPath} title="Voltar para a pasta achada automaticamente">
+							Usar automática
 						</button>
 					)}
 				</div>
 				{displayFolder ? (
-					<span className="settingsMuted" title={effectivePath ?? undefined}>
-						{isAutoDetected ? "Auto-detected: " : "Manual: "}{displayFolder}
+					<span className="settingsMuted settingsPath" title={effectivePath ?? undefined}>
+						{isAutoDetected ? "Achada automaticamente: " : "Escolhida: "}
+						{displayFolder}
 					</span>
 				) : (
-					<span className="settingsMuted">Not detected — click Browse and pick your Path of Exile 2 install folder.</span>
+					<span className="settingsMuted">
+						Não encontrada — clique em Procurar… e escolha a pasta do Path of Exile 2.
+					</span>
 				)}
 			</div>
 
-			{/* Export */}
+			{/* Exportar / importar */}
 			<div className="settingsDivider" />
 			<div className="settingsRow">
-				<span className="settingsLabel">Export progress</span>
+				<span className="settingsLabel">Exportar progresso</span>
 				<button className="settingsActionBtn" onClick={handleExport}>
-					Copy to clipboard
+					Copiar
 				</button>
 			</div>
-
-			{/* Import */}
 			<div className="settingsRow settingsRow--column">
-				<span className="settingsLabel">Import progress</span>
+				<span className="settingsLabel">Importar progresso</span>
 				<textarea
 					className="settingsTextarea"
-					placeholder="Paste export string here…"
+					placeholder="Cole aqui o texto exportado…"
 					value={importText}
 					onChange={(e) => setImportText(e.target.value)}
 					rows={3}
@@ -398,90 +335,96 @@ export default function SettingsPanel({
 					onClick={handleImport}
 					disabled={!importText.trim()}
 				>
-					Import
+					Importar
 				</button>
 			</div>
 
-			{/* Reset */}
+			{/* Zerar */}
 			<div className="settingsDivider" />
 			<div className="settingsRow settingsRow--spaced">
-				<button className="settingsDangerBtn" onClick={handleResetProfile}>
-					Reset "{activeCharacter}"
+				<button className="settingsDangerBtn" onClick={handleResetCharacter}>
+					Zerar "{activeCharacter}"
 				</button>
 				<button className="settingsDangerBtn settingsDangerBtn--all" onClick={handleResetAll}>
-					Reset everything
+					Zerar tudo
 				</button>
 			</div>
 
-			{/* Learned zone mappings */}
-			{Object.keys(learnedMap).length > 0 && (
+			{/* Áreas aprendidas */}
+			{learnedEntries.length > 0 && (
 				<>
 					<div className="settingsDivider" />
 					<div className="settingsRow settingsRow--column">
-						<div className="settingsRow settingsRow--spaced" style={{ alignItems: "center" }}>
-							<span className="settingsLabel">Learned zone mappings ({Object.keys(learnedMap).length})</span>
+						<div className="settingsRow settingsRow--spaced">
+							<span className="settingsLabel">Áreas aprendidas ({learnedEntries.length})</span>
 							<button
 								className="settingsLinkBtn"
-								onClick={(e) => { e.currentTarget.blur(); if (confirm("Clear all runtime-learned zone mappings? Static built-in mappings are not affected.")) onClearAllLearned(); }}
-								title="Wipe every runtime-learned mapping"
+								onClick={(e) => {
+									e.currentTarget.blur();
+									if (confirm("Esquecer todas as áreas aprendidas?")) onClearAllLearned();
+								}}
 							>
-								Clear all
+								Esquecer todas
 							</button>
 						</div>
 						<div className="learnedList">
-							{Object.entries(learnedMap)
-								.sort(([a], [b]) => a.localeCompare(b))
-								.map(([raw, name]) => (
-									<div className="learnedRow" key={raw}>
-										<code className="learnedRow__raw">{raw}</code>
-										<span className="learnedRow__arrow">→</span>
-										<span className="learnedRow__name">{name}</span>
-										<button
-											className="learnedRow__delete"
-											onClick={(e) => { e.currentTarget.blur(); onDeleteLearned(raw); }}
-											title={`Forget ${raw} → ${name}`}
-										>
-											✕
-										</button>
-									</div>
-								))}
+							{learnedEntries.map(([raw, zoneId]) => (
+								<div className="learnedRow" key={raw}>
+									<code className="learnedRow__raw">{raw}</code>
+									<span className="learnedRow__arrow">→</span>
+									<span className="learnedRow__name">{zoneLabel(zoneId)}</span>
+									<button
+										className="learnedRow__delete"
+										onClick={(e) => {
+											e.currentTarget.blur();
+											onDeleteLearned(raw);
+										}}
+										title="Esquecer"
+									>
+										Esquecer
+									</button>
+								</div>
+							))}
 						</div>
 						<span className="settingsMuted">
-							Built-in mappings always win — these only fire for IDs not in the shipped table.
-							If a mapping is wrong, delete it and walk into the zone again to re-teach.
+							Os IDs que já vêm no guia sempre têm prioridade. Se uma área foi aprendida errada, esqueça e
+							entre nela de novo.
 						</span>
 					</div>
 				</>
 			)}
 
-			{/* Credits */}
+			{/* Créditos */}
 			<div className="settingsDivider" />
 			<div className="settingsRow settingsRow--column settingsCredits">
-				<span className="settingsLabel">Credits</span>
+				<span className="settingsLabel">Créditos</span>
 				<span className="settingsCredits__line">
-					Monk leveling guide by{" "}
-					<a
-						className="settingsLink"
-						href="https://www.youtube.com/@FGKorbyn21"
-						target="_blank"
-						rel="noopener noreferrer"
-					>
-						@FGKorbyn21
+					Feito a partir do{" "}
+					<a className="settingsLink" href="https://github.com/andreins/ExileXP" target="_blank" rel="noopener noreferrer">
+						ExileXP
 					</a>
-					.
+					, de andreins (licença MIT).
 				</span>
 				<span className="settingsCredits__line">
-					Base leveling guide derived from{" "}
+					Rota baseada no guia{" "}
 					<a
 						className="settingsLink"
 						href="https://domistae.github.io/poe2-leveling/"
 						target="_blank"
 						rel="noopener noreferrer"
 					>
-						domistae's poe2-leveling
+						poe2-leveling
 					</a>
-					.
+					, de Domistae (licença MIT).
 				</span>
+				<span className="settingsCredits__line">
+					IDs, nomes e níveis das áreas:{" "}
+					<a className="settingsLink" href="https://github.com/repoe-fork/poe2" target="_blank" rel="noopener noreferrer">
+						dados do jogo (RePoE)
+					</a>
+					. Itens com "?" ainda não foram confirmados por duas fontes.
+				</span>
+				<span className="settingsCredits__line">Versão {__APP_VERSION__}</span>
 			</div>
 		</div>
 	);

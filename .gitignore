@@ -31,3 +31,6 @@ release
 # Stray tool-output filenames that include literal Windows paths
 # (artifact of a tool misinterpreting "C:\..." as a filename)
 C:Users*
+
+# Imagens do teste ponta a ponta
+e2e-out/

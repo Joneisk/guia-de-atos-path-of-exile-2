@@ -1,16 +1,13 @@
 import { useState } from "react";
-import type { ZoneGuide } from "../types/guide";
+import type { Zone } from "../types/campaign";
+import { isZoneComplete, zoneDisplayName } from "../lib/zoneDisplay";
 
 type Props = {
-	zones: ZoneGuide[];
+	zones: Zone[];
 	activeZoneIndex: number;
 	completed: Record<string, boolean>;
 	onZoneSelect: (index: number) => void;
 };
-
-function isZoneComplete(zone: ZoneGuide, completed: Record<string, boolean>): boolean {
-	return zone.tasks.length > 0 && zone.tasks.every((t) => completed[t.id]);
-}
 
 export default function ProgressStrip({ zones, activeZoneIndex, completed, onZoneSelect }: Props) {
 	const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -18,9 +15,7 @@ export default function ProgressStrip({ zones, activeZoneIndex, completed, onZon
 	if (zones.length === 0) return null;
 
 	const labelText =
-		hoveredIndex !== null
-			? zones[hoveredIndex].name
-			: `${activeZoneIndex + 1} / ${zones.length}`;
+		hoveredIndex !== null ? zoneDisplayName(zones[hoveredIndex]) : `${activeZoneIndex + 1} / ${zones.length}`;
 
 	return (
 		<div className="progressStrip">
@@ -29,22 +24,25 @@ export default function ProgressStrip({ zones, activeZoneIndex, completed, onZon
 					const done = isZoneComplete(zone, completed);
 					const active = i === activeZoneIndex;
 					let cls = "progressDot";
-					if (done) cls += " progressDot--done";
-					else if (active) cls += " progressDot--active";
+					if (active) cls += " progressDot--active";
+					else if (done) cls += " progressDot--done";
 					return (
 						<button
 							key={zone.id}
+							data-testid="zone-dot"
 							className={cls}
-							onClick={() => onZoneSelect(i)}
+							title={zoneDisplayName(zone)}
+							onClick={(e) => {
+								e.currentTarget.blur();
+								onZoneSelect(i);
+							}}
 							onMouseEnter={() => setHoveredIndex(i)}
 							onMouseLeave={() => setHoveredIndex(null)}
 						/>
 					);
 				})}
 			</div>
-			<span className={`progressLabel ${hoveredIndex !== null ? "progressLabel--zone" : ""}`}>
-				{labelText}
-			</span>
+			<span className={`progressLabel ${hoveredIndex !== null ? "progressLabel--zone" : ""}`}>{labelText}</span>
 		</div>
 	);
 }

@@ -17,7 +17,7 @@ declare global {
 			getDefaultClientLogPath: () => Promise<string | null>;
 			pickClientLogPath: () => Promise<string | null>;
 			onZoneEntered: (cb: (name: string) => void) => () => void;
-			onZoneInternal: (cb: (raw: string) => void) => () => void;
+			onAreaId: (cb: (id: string) => void) => () => void;
 			onSceneCleared: (cb: (kind: string) => void) => () => void;
 		};
 	}

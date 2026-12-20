@@ -1,66 +1,54 @@
-import type { ZoneGuide } from "../types/guide";
-import { renderMarkup } from "../lib/markup";
+import type { Task, Zone } from "../types/campaign";
+import { zoneDisplayName } from "../lib/zoneDisplay";
 import TaskRow from "./TaskRow";
 
 type Props = {
-	zone: ZoneGuide;
+	zone: Zone;
 	completed: Record<string, boolean>;
 	onToggleTask: (taskId: string) => void;
 	autocompleteOnLeave: "on" | "off";
 };
 
-const TAG_LABELS: Record<string, string> = {
-	waypoint: "WP",
-	town: "Town",
-	required: "Req",
-	optional: "Opt",
-	"boss-zone": "Boss",
-};
-
 export default function ZoneCard({ zone, completed, onToggleTask, autocompleteOnLeave }: Props) {
+	const main = zone.tasks.filter((t) => t.kind === "principal");
+	const optional = zone.tasks.filter((t) => t.kind === "opcional");
+	const showEnglish = zone.namePt !== undefined && zone.namePt !== zone.name;
+
+	const row = (task: Task) => (
+		<TaskRow
+			key={task.id}
+			task={task}
+			done={Boolean(completed[task.id])}
+			onToggle={() => onToggleTask(task.id)}
+			autocompleteOnLeave={autocompleteOnLeave}
+		/>
+	);
+
 	return (
-		<section className="zoneCard">
+		<section className="zoneCard" data-testid="zone-card">
 			<header className="zoneHeader">
-				<div className="zoneHeaderLeft">
-					<h2 className="zoneName">{zone.name}</h2>
-					<div className="zoneBadges">
-						{zone.level && <span className="zoneBadge">Target Level: {zone.level}</span>}
-						{zone.tags?.map((tag) => (
-							<span key={tag} className={`zoneBadge zoneBadge--${tag}`}>
-								{TAG_LABELS[tag] ?? tag}
-							</span>
-						))}
-					</div>
+				<h2 className="zoneName" data-testid="zone-title">
+					{zoneDisplayName(zone)}
+				</h2>
+				{showEnglish && <span className="zoneNameEn">{zone.name}</span>}
+				<div className="zoneMeta">
+					{zone.level && <span className="zoneBadge">Nível {zone.level}</span>}
+					{zone.town && <span className="zoneBadge zoneBadge--town">Cidade</span>}
+					{zone.waypoint && <span className="zoneBadge zoneBadge--waypoint">Waypoint</span>}
 				</div>
+				{zone.route && <p className="zoneRoute">{zone.route}</p>}
 			</header>
 
-			{zone.notes && zone.notes.length > 0 && (
-				<div className="zoneNotes">
-					{zone.notes.map((note, i) => (
-						<p key={i} className={`zoneNote zoneNote--${note.type}`}>
-							{renderMarkup(note.text)}
-						</p>
-					))}
-				</div>
-			)}
+			<div className="taskList">{main.map(row)}</div>
 
-			<div className="taskList">
-				{
-					// Optional tasks render after mandatory ones; stable order within each group.
-					[...zone.tasks]
-						.map((t, i) => ({ t, i }))
-						.sort((a, b) => Number(!!a.t.optional) - Number(!!b.t.optional) || a.i - b.i)
-						.map(({ t: task }) => (
-							<TaskRow
-								key={task.id}
-								task={task}
-								done={Boolean(completed[task.id])}
-								onToggle={() => onToggleTask(task.id)}
-								autocompleteOnLeave={autocompleteOnLeave}
-							/>
-						))
-				}
-			</div>
+			{optional.length > 0 && (
+				<>
+					<div className="optionalDivider">
+						<span>Opcionais</span>
+					</div>
+					<div className="taskList">{optional.map(row)}</div>
+				</>
+			)}
 		</section>
 	);
 }

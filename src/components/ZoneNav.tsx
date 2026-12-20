@@ -12,7 +12,17 @@ type Props = {
 	currentZoneName: string | null;
 };
 
-export default function ZoneNav({ activeIndex, totalZones, isZoneDone, canCatchUp, onPrev, onNext, onMarkDone, onCatchUp, currentZoneName }: Props) {
+export default function ZoneNav({
+	activeIndex,
+	totalZones,
+	isZoneDone,
+	canCatchUp,
+	onPrev,
+	onNext,
+	onMarkDone,
+	onCatchUp,
+	currentZoneName,
+}: Props) {
 	const [confirming, setConfirming] = useState(false);
 	const confirmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -28,7 +38,7 @@ export default function ZoneNav({ activeIndex, totalZones, isZoneDone, canCatchU
 		if (!confirming) {
 			setConfirming(true);
 			clearConfirmTimer();
-			// Revert if the user doesn't confirm within 3 s.
+			// Volta ao normal se não confirmar em 3 s.
 			confirmTimerRef.current = setTimeout(() => setConfirming(false), 3000);
 			return;
 		}
@@ -37,21 +47,24 @@ export default function ZoneNav({ activeIndex, totalZones, isZoneDone, canCatchU
 		onCatchUp();
 	}
 
-	const catchUpLabel = confirming ? "Sure?" : "⇤ Catch up";
 	const catchUpTitle = confirming
-		? "Click again to confirm"
+		? "Clique de novo para confirmar"
 		: currentZoneName
-			? `Mark every task in every zone before "${currentZoneName}" as complete`
-			: "Mark every task in every zone before this one as complete";
+			? `Marcar como feito o caminho principal das áreas antes de "${currentZoneName}"`
+			: "Marcar como feito o caminho principal das áreas antes desta";
 
 	return (
 		<div className="zoneNav">
 			<button
 				className="zoneNavBtn"
-				onClick={(e) => { e.currentTarget.blur(); onPrev(); }}
+				data-testid="zone-prev"
+				onClick={(e) => {
+					e.currentTarget.blur();
+					onPrev();
+				}}
 				disabled={activeIndex === 0}
 			>
-				‹ Prev
+				‹ Anterior
 			</button>
 
 			{canCatchUp && (
@@ -60,23 +73,36 @@ export default function ZoneNav({ activeIndex, totalZones, isZoneDone, canCatchU
 					onClick={handleCatchUp}
 					title={catchUpTitle}
 				>
-					{catchUpLabel}
+					{confirming ? "Certeza?" : "⇤ Até aqui"}
 				</button>
 			)}
 
 			<button
 				className={`zoneNavBtn zoneNavBtn--complete ${isZoneDone ? "zoneNavBtn--done" : ""}`}
-				onClick={(e) => { e.currentTarget.blur(); onMarkDone(); }}
+				data-testid="zone-done"
+				onClick={(e) => {
+					e.currentTarget.blur();
+					onMarkDone();
+				}}
+				title={
+					isZoneDone
+						? "Desmarcar o caminho principal desta área"
+						: "Marcar o caminho principal desta área (os opcionais você marca um por um)"
+				}
 			>
-				{isZoneDone ? "✓ Undo Zone" : "✓ Complete"}
+				{isZoneDone ? "↺ Desfazer" : "✓ Concluir área"}
 			</button>
 
 			<button
 				className="zoneNavBtn"
-				onClick={(e) => { e.currentTarget.blur(); onNext(); }}
+				data-testid="zone-next"
+				onClick={(e) => {
+					e.currentTarget.blur();
+					onNext();
+				}}
 				disabled={activeIndex >= totalZones - 1}
 			>
-				Next ›
+				Próxima ›
 			</button>
 		</div>
 	);

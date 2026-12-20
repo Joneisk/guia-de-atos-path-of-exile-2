@@ -1,250 +1,148 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
-import type { ActId, ProfileId } from "./types/guide";
-import { getMergedGuide } from "./lib/profile";
-import { buildIndex } from "./lib/zoneLookup";
+import type { ActId } from "./types/campaign";
+import { campaign } from "./data/campanha";
+import { buildZoneIndex, type ZoneHit } from "./lib/zoneResolve";
+import { decideAreaId, decideName } from "./lib/autodetect";
+import { permSummary } from "./lib/permSummary";
+import { isZoneComplete, mainTasks, zoneDisplayName } from "./lib/zoneDisplay";
+import { KEYS, STORAGE_PREFIX, loadJson, progressKey, zoneByActKey } from "./lib/storage";
 import OverlayHeader from "./components/OverlayHeader";
-import SettingsPanel from "./components/SettingsPanel";
+import SettingsPanel, { type CharacterRecord, type DetectedArea } from "./components/SettingsPanel";
 import ActTabs from "./components/ActTabs";
 import ProgressStrip from "./components/ProgressStrip";
 import ZoneCard from "./components/ZoneCard";
 import ZoneNav from "./components/ZoneNav";
-import GemsPanel from "./components/GemsPanel";
 
-const DEFAULT_CHARACTER_NAME = "Default";
+const DEFAULT_CHARACTER_NAME = "Principal";
+// Depois de um ID desconhecido, o próximo clique numa área (em até 60 s) ensina o ID.
+const LEARN_WINDOW_MS = 60_000;
 
-// ── Storage helpers ────────────────────────────────────────────────────────
-// Progress and zone-by-act keys are namespaced by (class profile, character)
-// so two characters of the same class don't share a slot. Class profile drives
-// content; character drives progress.
+const zoneIndex = buildZoneIndex(campaign);
 
-function getProgressKey(p: ProfileId, character: string) {
-	return `poe2-overlay-progress:${p}:${character}`;
+function loadProgress(character: string): Record<string, boolean> {
+	return loadJson<Record<string, boolean>>(progressKey(character), {});
 }
 
-function getZoneByActKey(p: ProfileId, character: string) {
-	return `poe2-overlay-active-zone-by-act:${p}:${character}`;
+function loadZoneByAct(character: string): Record<string, number> {
+	return loadJson<Record<string, number>>(zoneByActKey(character), {});
 }
 
-function loadProgress(profile: ProfileId, character: string): Record<string, boolean> {
-	try {
-		const raw = localStorage.getItem(getProgressKey(profile, character));
-		return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
-	} catch {
-		return {};
-	}
+function loadOnOff(key: string, fallback: "on" | "off"): "on" | "off" {
+	const saved = localStorage.getItem(key);
+	return saved === "on" || saved === "off" ? saved : fallback;
 }
 
-function loadZoneByAct(profile: ProfileId, character: string): Record<string, number> {
-	try {
-		const raw = localStorage.getItem(getZoneByActKey(profile, character));
-		return raw ? (JSON.parse(raw) as Record<string, number>) : {};
-	} catch {
-		return {};
-	}
+function zoneAt(hit: ZoneHit) {
+	return campaign.find((a) => a.id === hit.actId)?.zones[hit.zoneIndex];
 }
 
-type CharacterRecord = { class: ProfileId; createdAt: number };
-
-function loadCharacters(): Record<string, CharacterRecord> {
-	try {
-		const raw = localStorage.getItem("poe2-overlay-characters");
-		return raw ? (JSON.parse(raw) as Record<string, CharacterRecord>) : {};
-	} catch {
-		return {};
-	}
-}
-
-// Find the first zone across the merged guide where not every task is
-// completed. Returns null when everything is done. Used as the default
-// position for fresh-install / brand-new-character / reset cases.
-function findFirstUncompleted(
-	guide: ReturnType<typeof getMergedGuide>,
-	progress: Record<string, boolean>,
-): { actId: ActId; zoneIndex: number } | null {
-	for (const act of guide) {
+// Primeira área com o caminho principal ainda não feito (início para personagem novo).
+function findFirstUncompleted(progress: Record<string, boolean>): ZoneHit | null {
+	for (const act of campaign) {
 		for (let i = 0; i < act.zones.length; i++) {
-			const z = act.zones[i];
-			if (z.tasks.length === 0) continue;
-			const done = z.tasks.every((t) => progress[t.id]);
-			if (!done) return { actId: act.id, zoneIndex: i };
+			if (!isZoneComplete(act.zones[i], progress)) return { actId: act.id, zoneIndex: i };
 		}
 	}
 	return null;
 }
 
-// ── App ────────────────────────────────────────────────────────────────────
+// Onde abrir o guia para um personagem: a posição salva, ou a primeira área
+// ainda não feita (personagem novo ou zerado).
+function startPosition(character: string, progress: Record<string, boolean>) {
+	const saved = loadZoneByAct(character);
+	if (Object.keys(saved).length > 0) {
+		const savedAct = localStorage.getItem(KEYS.activeAct);
+		return { actId: campaign.find((a) => a.id === savedAct)?.id ?? campaign[0].id, zoneByAct: saved };
+	}
+	const target = findFirstUncompleted(progress);
+	if (!target) return { actId: campaign[0].id, zoneByAct: {} as Record<string, number> };
+	return { actId: target.actId, zoneByAct: { [target.actId]: target.zoneIndex } };
+}
 
 function App() {
-	// ── Characters (per-character progress slots) ────────────────────────
-	const [characters, setCharacters] = useState<Record<string, CharacterRecord>>(() => loadCharacters());
+	// ── Personagens (cada um com o próprio progresso) ────────────────────
+	const [characters, setCharacters] = useState<Record<string, CharacterRecord>>(() =>
+		loadJson<Record<string, CharacterRecord>>(KEYS.characters, {})
+	);
 	const [activeCharacter, setActiveCharacter] = useState<string>(() => {
-		const saved = localStorage.getItem("poe2-overlay-active-character");
+		const saved = localStorage.getItem(KEYS.activeCharacter);
 		if (saved) return saved;
-		const chars = loadCharacters();
-		const first = Object.keys(chars)[0];
+		const first = Object.keys(loadJson<Record<string, CharacterRecord>>(KEYS.characters, {}))[0];
 		return first ?? DEFAULT_CHARACTER_NAME;
 	});
 
-	// ── Profile state ────────────────────────────────────────────────────
-	// Profile is derived from the active character's assigned class. If the
-	// character hasn't been registered yet (fresh install), fall back to the
-	// last manually-saved profile or "standard".
-	const [profile, setProfile] = useState<ProfileId>(() => {
-		const chars = loadCharacters();
-		if (chars[activeCharacter]) return chars[activeCharacter].class;
-		const saved = localStorage.getItem("poe2-overlay-profile");
-		// Default to Monk for first-time users — that's what the project's
-		// curated content actually covers. Honour an explicit "standard"
-		// save so existing setups don't flip on upgrade.
-		return saved === "standard" ? "standard" : "monk";
-	});
+	const [completed, setCompleted] = useState<Record<string, boolean>>(() => loadProgress(activeCharacter));
+	const [start] = useState(() => startPosition(activeCharacter, completed));
+	const [activeActId, setActiveActId] = useState<ActId>(start.actId);
+	const [activeZoneByAct, setActiveZoneByAct] = useState<Record<string, number>>(start.zoneByAct);
 
-	// ── Guide (memoized per profile) ─────────────────────────────────────
-	const guide = useMemo(() => getMergedGuide(profile), [profile]);
-
-	// ── Progress (per-character, loaded on mount and on character switch) ─
-	const [completed, setCompleted] = useState<Record<string, boolean>>(() =>
-		loadProgress(profile, activeCharacter)
+	// ── Opções ───────────────────────────────────────────────────────────
+	const [focusTracking, setFocusTracking] = useState<"on" | "off">(() => loadOnOff(KEYS.focusTrack, "on"));
+	const [autodetect, setAutodetect] = useState<"on" | "off">(() => loadOnOff(KEYS.autodetect, "on"));
+	const [autocompleteOnLeave, setAutocompleteOnLeave] = useState<"on" | "off">(() =>
+		loadOnOff(KEYS.autocompleteOnLeave, "on")
 	);
-
-	// ── Active act ───────────────────────────────────────────────────────
-	const [activeActId, setActiveActId] = useState<ActId>(() => {
-		const saved = localStorage.getItem("poe2-overlay-active-act");
-		const valid = guide.find((a) => a.id === saved);
-		return valid ? valid.id : guide[0].id;
-	});
-
-	// ── Active zone by act (per-character) ───────────────────────────────
-	const [activeZoneByAct, setActiveZoneByAct] = useState<Record<string, number>>(() =>
-		loadZoneByAct(profile, activeCharacter)
-	);
-
-	// ── Autodetect ───────────────────────────────────────────────────────
-	const [focusTracking, setFocusTracking] = useState<"on" | "off">(() => {
-		const saved = localStorage.getItem("poe2-overlay-focus-track");
-		return saved === "off" ? "off" : "on"; // default on
-	});
-
-	const [autodetect, setAutodetect] = useState<"on" | "off">(() => {
-		const saved = localStorage.getItem("poe2-overlay-autodetect");
-		return saved === "off" ? "off" : "on";
-	});
-
-	const [autocompleteOnLeave, setAutocompleteOnLeave] = useState<"on" | "off">(() => {
-		const saved = localStorage.getItem("poe2-overlay-autocomplete-on-leave");
-		return saved === "off" ? "off" : "on"; // default on
-	});
-
-	// ── Client log path ───────────────────────────────────────────────────
-	const [clientLogPath, setClientLogPath] = useState<string>(() => {
-		return localStorage.getItem("poe2-overlay-client-log-path") ?? "";
-	});
-
+	const [clientLogPath, setClientLogPath] = useState<string>(() => localStorage.getItem(KEYS.clientLogPath) ?? "");
 	const [defaultClientLogPath, setDefaultClientLogPath] = useState<string>("");
-
-	// ── Settings panel ────────────────────────────────────────────────────
 	const [settingsOpen, setSettingsOpen] = useState(false);
-
-	// ── Gems panel (always starts closed on profile/act swap, no persistence) ──
-	// Reset is driven by the act/profile-change handlers below, not by a
-	// useEffect — synchronous setState inside an effect on dep change is the
-	// "Avoid resetting state in an Effect" anti-pattern per React docs.
-	const [gemsOpen, setGemsOpen] = useState<boolean>(false);
-	const toggleGems = () => setGemsOpen((prev) => !prev);
-
-	// ── Click-through ─────────────────────────────────────────────────────
 	const [clickThrough, setClickThrough] = useState(false);
 
 	const appRef = useRef<HTMLDivElement>(null);
 
-	// ── Derived state ─────────────────────────────────────────────────────
-	const activeAct = useMemo(() => guide.find((a) => a.id === activeActId) ?? guide[0], [activeActId, guide]);
-	const activeZoneIndex = activeZoneByAct[activeAct.id] ?? 0;
+	// ── Derivados ────────────────────────────────────────────────────────
+	const activeAct = campaign.find((a) => a.id === activeActId) ?? campaign[0];
+	const activeZoneIndex = Math.min(activeZoneByAct[activeAct.id] ?? 0, activeAct.zones.length - 1);
 	const activeZone = activeAct.zones[activeZoneIndex];
+	const isZoneDone = activeZone ? isZoneComplete(activeZone, completed) : false;
+	const perm = useMemo(() => permSummary(activeAct, completed), [activeAct, completed]);
 
-	const isZoneDone = activeZone
-		? activeZone.tasks.length > 0 && activeZone.tasks.every((t) => completed[t.id])
-		: false;
-
-	// True when at least one task in any zone STRICTLY BEFORE the active
-	// zone is still unchecked — the only case where the "Catch up" button
-	// has anything to do. Hidden otherwise so it doesn't bait clicks on a
-	// fresh character (everything before is already empty) or after a full
-	// catch-up.
+	// "Até aqui" só aparece se alguma área antes da atual ainda tem o caminho principal aberto.
 	const canCatchUp = useMemo(() => {
-		for (const act of guide) {
-			if (act.id === activeActId) {
-				for (let i = 0; i < activeZoneIndex; i++) {
-					for (const task of act.zones[i].tasks) {
-						if (!completed[task.id]) return true;
-					}
-				}
-				return false;
+		for (const act of campaign) {
+			const last = act.id === activeActId ? activeZoneIndex : act.zones.length;
+			for (let i = 0; i < last; i++) {
+				if (mainTasks(act.zones[i]).some((t) => !completed[t.id])) return true;
 			}
-			for (const zone of act.zones) {
-				for (const task of zone.tasks) {
-					if (!completed[task.id]) return true;
-				}
-			}
+			if (act.id === activeActId) return false;
 		}
 		return false;
-	}, [guide, activeActId, activeZoneIndex, completed]);
+	}, [activeActId, activeZoneIndex, completed]);
 
-	// ── Zone lookup index for autodetect ──────────────────────────────────
-	const zoneIndex = useMemo(() => buildIndex(guide), [guide]);
-
-	// ── Persistence effects ───────────────────────────────────────────────
+	// ── Salvar ───────────────────────────────────────────────────────────
 	useEffect(() => {
-		localStorage.setItem(getProgressKey(profile, activeCharacter), JSON.stringify(completed));
-	}, [completed, profile, activeCharacter]);
-
+		localStorage.setItem(progressKey(activeCharacter), JSON.stringify(completed));
+	}, [completed, activeCharacter]);
 	useEffect(() => {
-		localStorage.setItem("poe2-overlay-active-act", activeActId);
+		localStorage.setItem(KEYS.activeAct, activeActId);
 	}, [activeActId]);
-
 	useEffect(() => {
-		localStorage.setItem(getZoneByActKey(profile, activeCharacter), JSON.stringify(activeZoneByAct));
-	}, [activeZoneByAct, profile, activeCharacter]);
-
+		localStorage.setItem(zoneByActKey(activeCharacter), JSON.stringify(activeZoneByAct));
+	}, [activeZoneByAct, activeCharacter]);
 	useEffect(() => {
-		localStorage.setItem("poe2-overlay-profile", profile);
-	}, [profile]);
-
-	useEffect(() => {
-		localStorage.setItem("poe2-overlay-active-character", activeCharacter);
+		localStorage.setItem(KEYS.activeCharacter, activeCharacter);
 	}, [activeCharacter]);
-
 	useEffect(() => {
-		localStorage.setItem("poe2-overlay-characters", JSON.stringify(characters));
+		localStorage.setItem(KEYS.characters, JSON.stringify(characters));
 	}, [characters]);
-
 	useEffect(() => {
-		localStorage.setItem("poe2-overlay-autodetect", autodetect);
+		localStorage.setItem(KEYS.autodetect, autodetect);
 	}, [autodetect]);
-
 	useEffect(() => {
-		localStorage.setItem("poe2-overlay-autocomplete-on-leave", autocompleteOnLeave);
+		localStorage.setItem(KEYS.autocompleteOnLeave, autocompleteOnLeave);
 	}, [autocompleteOnLeave]);
-
 	useEffect(() => {
-		if (clientLogPath) {
-			localStorage.setItem("poe2-overlay-client-log-path", clientLogPath);
-		} else {
-			localStorage.removeItem("poe2-overlay-client-log-path");
-		}
+		if (clientLogPath) localStorage.setItem(KEYS.clientLogPath, clientLogPath);
+		else localStorage.removeItem(KEYS.clientLogPath);
 	}, [clientLogPath]);
 
-	// ── Electron event subscriptions ──────────────────────────────────────
+	// ── Clique atravessa ─────────────────────────────────────────────────
 	useEffect(() => {
 		return window.overlay?.onClickThroughChanged((value) => setClickThrough(value));
 	}, []);
 
-	// When click-through is ON, the window normally ignores all mouse events so the
-	// user can't click anything in the overlay — including the click-through button
-	// itself. Watch forwarded mousemove events; when the cursor is over an element
-	// flagged with [data-always-interactive], ask main to temporarily process mouse
-	// events so that element stays clickable.
+	// Com "clique atravessa" ligado a janela ignora o mouse, inclusive o próprio
+	// botão. Elementos marcados com [data-always-interactive] continuam clicáveis.
 	useEffect(() => {
 		if (!clickThrough) return;
 		let lastInteractive = false;
@@ -259,134 +157,25 @@ function App() {
 		document.addEventListener("mousemove", onMove);
 		return () => {
 			document.removeEventListener("mousemove", onMove);
-			// Reset to honour the user's click-through preference on cleanup.
 			window.overlay?.setMouseInteractive(false);
 		};
 	}, [clickThrough]);
 
 	useEffect(() => {
-		// Fetch the default path to show as placeholder in the settings panel
 		window.overlay?.getDefaultClientLogPath().then((p) => {
 			if (p) setDefaultClientLogPath(p);
 		});
 	}, []);
 
-	// ── Autocomplete on zone leave ────────────────────────────────────────
-	// We want autocomplete to fire ONLY when the game tells us the player
-	// physically entered a new zone (autodetect), not when they click
-	// Next/Prev/ProgressStrip themselves. So instead of a generic effect on
-	// (activeActId, activeZoneIndex), we mark the current zone done inside
-	// the autodetect handler right before switching to the new zone.
-	//
-	// `currentZoneRef` mirrors (activeActId, activeZoneIndex) so the autodetect
-	// callback (subscribed long-lived) always reads the freshest current zone
-	// without re-subscribing on every state change.
-	const currentZoneRef = useRef<{ actId: ActId; zoneIndex: number }>({
-		actId: activeActId,
-		zoneIndex: activeZoneIndex,
-	});
+	// ── Áreas aprendidas: ID cru → id da zona ────────────────────────────
+	const [learnedMap, setLearnedMap] = useState<Record<string, string>>(() =>
+		loadJson<Record<string, string>>(KEYS.learnedAreas, {})
+	);
 	useEffect(() => {
-		currentZoneRef.current = { actId: activeActId, zoneIndex: activeZoneIndex };
-	}, [activeActId, activeZoneIndex]);
-
-	// Mirror autocompleteOnLeave into a ref so the autodetect callback reads
-	// the current toggle value without forcing the subscription to refresh
-	// (and dropping events) every time the setting changes.
-	const autocompleteOnLeaveRef = useRef(autocompleteOnLeave);
-	useEffect(() => {
-		autocompleteOnLeaveRef.current = autocompleteOnLeave;
-	}, [autocompleteOnLeave]);
-
-	// Long-lived autodetect subscription reads `guide` and `completed` via
-	// these refs so we don't need to re-subscribe (and risk dropping a
-	// Client.txt event) every time progress changes.
-	const guideRef = useRef(guide);
-	const completedRef = useRef(completed);
-	useEffect(() => {
-		guideRef.current = guide;
-	}, [guide]);
-	useEffect(() => {
-		completedRef.current = completed;
-	}, [completed]);
-
-	// Bulk-mark every task in the given zone as complete. Called only from
-	// autodetect transitions; manual nav (Next/Prev/strip clicks) never
-	// triggers this.
-	const autocompleteZone = (actId: ActId, zoneIndex: number) => {
-		const act = guide.find((a) => a.id === actId);
-		if (!act) return;
-		const zone = act.zones[zoneIndex];
-		if (!zone || zone.tasks.length === 0) return;
-		setCompleted((c) => {
-			const next = { ...c };
-			for (const task of zone.tasks) next[task.id] = true;
-			return next;
-		});
-	};
-
-	// One-shot initial-position default: if the user's first session has no
-	// saved zone-by-act, jump to the first uncompleted zone. Runs ONCE per
-	// mount (ref-gated) so React Compiler doesn't flag it as a reactive
-	// setState-in-effect anti-pattern; subsequent profile/character changes
-	// are handled inside their respective handlers.
-	const didInitialPositionRef = useRef(false);
-	useEffect(() => {
-		if (didInitialPositionRef.current) return;
-		didInitialPositionRef.current = true;
-		if (Object.keys(activeZoneByAct).length > 0) return;
-		const target = findFirstUncompleted(guide, completed);
-		if (!target) return;
-		setActiveActId(target.actId);
-		setActiveZoneByAct({ [target.actId]: target.zoneIndex });
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
-
-
-	// ── Autodetect zone subscription ──────────────────────────────────────
-	// `lastDetectedZone` is recorded for every Client.txt zone-entered event,
-	// matched or not, so the Settings panel can show the user that the tail
-	// is actually running (and what raw zone name PoE2 wrote, for debugging).
-	const [lastDetectedZone, setLastDetectedZone] = useState<{ name: string; at: number; unmapped?: boolean } | null>(null);
-
-	// Persisted "learned" mapping from PoE2 internal area IDs (G3_10_Airlock,
-	// etc.) → display names the user taught us by manually clicking the right
-	// zone after the unmapped event fired. Used as a fallback for IDs not in
-	// the static INTERNAL_TO_DISPLAY table (electron/clientLogTail.ts).
-	const LEARNED_KEY = "poe2-overlay-learned-zone-ids";
-	const [learnedMap, setLearnedMap] = useState<Record<string, string>>(() => {
-		try {
-			const raw = localStorage.getItem(LEARNED_KEY);
-			return raw ? (JSON.parse(raw) as Record<string, string>) : {};
-		} catch {
-			return {};
-		}
-	});
-	useEffect(() => {
-		try {
-			localStorage.setItem(LEARNED_KEY, JSON.stringify(learnedMap));
-		} catch {
-			/* ignore */
-		}
+		localStorage.setItem(KEYS.learnedAreas, JSON.stringify(learnedMap));
 	}, [learnedMap]);
-	const deleteLearned = (raw: string) => {
-		setLearnedMap((m) => {
-			const next = { ...m };
-			delete next[raw];
-			return next;
-		});
-	};
-	const clearAllLearned = () => setLearnedMap({});
 
-	// Pending unmapped internal ID. While set (≤ 60 s old), the next manual
-	// zone click teaches the app what this ID maps to. Kept in state (not a
-	// ref) so the UI can surface a "teach me" banner over the main view.
 	const [pendingUnmapped, setPendingUnmapped] = useState<{ raw: string; at: number } | null>(null);
-	const LEARN_WINDOW_MS = 60_000;
-
-	// Auto-clear the pending unmapped state once the learning window expires
-	// so the banner doesn't linger forever after a missed teach. setTimeout
-	// is async so even with `remaining=0` we don't trigger the
-	// "synchronous setState in effect" cascade-render warning.
 	useEffect(() => {
 		if (!pendingUnmapped) return;
 		const remaining = Math.max(0, pendingUnmapped.at + LEARN_WINDOW_MS - Date.now());
@@ -394,88 +183,109 @@ function App() {
 		return () => clearTimeout(id);
 	}, [pendingUnmapped]);
 
-	// Switch zone in response to an *autodetect* event. Before switching,
-	// autocomplete the zone we were on (if the user has the setting enabled
-	// and the new zone is actually different from the current one). Manual
-	// nav (Next/Prev/strip/tab) doesn't go through this path.
-	//
-	// Some zone names appear in the campaign twice (Ziggurat Encampment and
-	// Infested Barrens in Act 3 — initial + return visit). The lookup
-	// returns all candidates and we pick the right one: prefer a same-act
-	// candidate that's at or ahead of the player's current position, and
-	// among those, prefer the FIRST one whose tasks aren't already all
-	// done. That way the second-visit zone gets picked up automatically
-	// once the first-visit zone is complete.
-	const switchToZoneByName = (name: string) => {
-		const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-		const candidates = zoneIndex.get(normalize(name));
-		if (!candidates || candidates.length === 0) return false;
+	const [lastDetected, setLastDetected] = useState<DetectedArea | null>(null);
 
-		const current = currentZoneRef.current;
-		let hit = candidates[0];
-		if (candidates.length > 1) {
-			const currentGuide = guideRef.current;
-			const currentCompleted = completedRef.current;
-			const zoneIsDone = (actId: ActId, idx: number) => {
-				const act = currentGuide.find((a) => a.id === actId);
-				const z = act?.zones[idx];
-				if (!z || z.tasks.length === 0) return false;
-				return z.tasks.every((t) => currentCompleted[t.id]);
-			};
-
-			const sameAct = candidates.filter((c) => c.actId === current.actId);
-			const pool = sameAct.length > 0 ? sameAct : candidates;
-			// Prefer same-act candidates at or after the current zone index.
-			const ahead = pool.filter((c) => c.zoneIndex >= current.zoneIndex);
-			const search = ahead.length > 0 ? ahead : pool;
-			// Among those, take the first one not yet fully complete; if
-			// all are done, fall back to the closest one ahead.
-			hit = search.find((c) => !zoneIsDone(c.actId, c.zoneIndex)) ?? search[0];
-		}
-
-		const isActualChange = current.actId !== hit.actId || current.zoneIndex !== hit.zoneIndex;
-		if (isActualChange && autocompleteOnLeaveRef.current === "on") {
-			autocompleteZone(current.actId, current.zoneIndex);
-		}
-
-		setActiveActId(hit.actId);
-		setActiveZoneByAct((prev) => ({ ...prev, [hit.actId]: hit.zoneIndex }));
-		return true;
-	};
+	// ── Detecção automática ──────────────────────────────────────────────
+	// A inscrição nos eventos do log é feita uma vez só; o estado atual é lido
+	// por refs para não perder eventos a cada re-render.
+	const currentZoneRef = useRef<ZoneHit>({ actId: activeActId, zoneIndex: activeZoneIndex });
+	const completedRef = useRef(completed);
+	const learnedRef = useRef(learnedMap);
+	const autodetectRef = useRef(autodetect);
+	const autocompleteOnLeaveRef = useRef(autocompleteOnLeave);
+	const lastIdSwitchAtRef = useRef(0);
+	useEffect(() => {
+		currentZoneRef.current = { actId: activeActId, zoneIndex: activeZoneIndex };
+	}, [activeActId, activeZoneIndex]);
+	useEffect(() => {
+		completedRef.current = completed;
+	}, [completed]);
+	useEffect(() => {
+		learnedRef.current = learnedMap;
+	}, [learnedMap]);
+	useEffect(() => {
+		autodetectRef.current = autodetect;
+	}, [autodetect]);
+	useEffect(() => {
+		autocompleteOnLeaveRef.current = autocompleteOnLeave;
+	}, [autocompleteOnLeave]);
 
 	useEffect(() => {
-		// Resolved display names — straight to the index lookup.
-		const unsubEntered = window.overlay?.onZoneEntered((name) => {
-			setLastDetectedZone({ name, at: Date.now() });
-			setPendingUnmapped(null);
-			if (autodetect !== "on") return;
-			switchToZoneByName(name);
-		});
-		// Unmapped internal IDs — try the learned map first; otherwise hold
-		// onto the raw ID so the next manual zone click can teach us.
-		const unsubInternal = window.overlay?.onZoneInternal((raw) => {
-			const learned = learnedMap[raw];
-			if (learned) {
-				setLastDetectedZone({ name: learned, at: Date.now() });
-				setPendingUnmapped(null);
-				if (autodetect !== "on") return;
-				switchToZoneByName(learned);
+		const isHitDone = (h: ZoneHit) => {
+			const zone = zoneAt(h);
+			return zone ? isZoneComplete(zone, completedRef.current) : false;
+		};
+
+		// Troca de área vinda do jogo. Antes de sair, marca o caminho principal
+		// da área anterior (se a opção estiver ligada).
+		const goTo = (hit: ZoneHit) => {
+			const current = currentZoneRef.current;
+			const changed = current.actId !== hit.actId || current.zoneIndex !== hit.zoneIndex;
+			if (changed && autocompleteOnLeaveRef.current === "on") {
+				const leaving = zoneAt(current);
+				if (leaving) {
+					setCompleted((c) => {
+						const next = { ...c };
+						for (const task of mainTasks(leaving)) next[task.id] = true;
+						return next;
+					});
+				}
+			}
+			currentZoneRef.current = hit;
+			setActiveActId(hit.actId);
+			setActiveZoneByAct((prev) => ({ ...prev, [hit.actId]: hit.zoneIndex }));
+		};
+
+		const unsubArea = window.overlay?.onAreaId((raw) => {
+			const now = Date.now();
+			const decision = decideAreaId(zoneIndex, learnedRef.current, raw, currentZoneRef.current, isHitDone);
+			if (decision.action === "learn") {
+				setLastDetected({ label: raw, at: now, unknown: true });
+				setPendingUnmapped({ raw, at: now });
 				return;
 			}
-			setLastDetectedZone({ name: raw, at: Date.now(), unmapped: true });
-			setPendingUnmapped({ raw, at: Date.now() });
+			lastIdSwitchAtRef.current = now;
+			setPendingUnmapped(null);
+			if (decision.action === "switch") {
+				const zone = zoneAt(decision.hit);
+				setLastDetected({ label: zone ? `${zoneDisplayName(zone)} (${raw})` : raw, at: now });
+				if (autodetectRef.current === "on") goTo(decision.hit);
+			} else {
+				setLastDetected({ label: raw, at: now });
+			}
 		});
-		return () => {
-			unsubEntered?.();
-			unsubInternal?.();
-		};
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [autodetect, zoneIndex, learnedMap]);
 
-	// ── Height sync ───────────────────────────────────────────────────────
-	// ResizeObserver re-measures whenever any descendant changes size — including
-	// state changes inside child components (e.g. expanding gem notes inside
-	// GemsPanel) that would not otherwise trigger an App re-render.
+		const unsubName = window.overlay?.onZoneEntered((name) => {
+			const now = Date.now();
+			const decision = decideName(
+				zoneIndex,
+				name,
+				currentZoneRef.current,
+				isHitDone,
+				now,
+				lastIdSwitchAtRef.current
+			);
+			if (decision.action === "ignore" || decision.action === "learn") return;
+			setPendingUnmapped(null);
+			setLastDetected({ label: name, at: now });
+			if (decision.action === "switch" && autodetectRef.current === "on") goTo(decision.hit);
+		});
+
+		return () => {
+			unsubArea?.();
+			unsubName?.();
+		};
+	}, []);
+
+	// Pasta do jogo escolhida antes: avisa o processo principal ao abrir
+	// (depois da inscrição acima, para não perder a leitura inicial do log).
+	useEffect(() => {
+		if (clientLogPath) window.overlay?.setClientLogPath(clientLogPath);
+		window.overlay?.setFocusTracking(focusTracking === "on");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
+	// ── Altura da janela acompanha o conteúdo ────────────────────────────
 	useEffect(() => {
 		const el = appRef.current;
 		if (!el) return;
@@ -483,13 +293,13 @@ function App() {
 			const h = el.offsetHeight;
 			if (h > 0) window.overlay?.setWindowHeight(h);
 		};
-		push(); // initial sync
+		push();
 		const observer = new ResizeObserver(push);
 		observer.observe(el);
 		return () => observer.disconnect();
 	}, []);
 
-	// ── Handlers ──────────────────────────────────────────────────────────
+	// ── Ações ────────────────────────────────────────────────────────────
 	const toggleTask = (id: string) => {
 		setCompleted((c) => ({ ...c, [id]: !c[id] }));
 	};
@@ -499,14 +309,10 @@ function App() {
 		const next = Math.max(0, Math.min(index, activeAct.zones.length - 1));
 		setActiveZoneByAct((c) => ({ ...c, [activeAct.id]: next }));
 
-		// Learning: if the tail recently emitted an unmapped internal ID,
-		// associate it with the zone the user just clicked.
+		// Aprendizado: ID desconhecido recente + clique numa área = ID dessa área.
 		if (pendingUnmapped && Date.now() - pendingUnmapped.at <= LEARN_WINDOW_MS) {
 			const zone = activeAct.zones[next];
-			if (zone) {
-				setLearnedMap((m) => ({ ...m, [pendingUnmapped.raw]: zone.name }));
-				console.log(`[learn] ${pendingUnmapped.raw} → ${zone.name}`);
-			}
+			if (zone) setLearnedMap((m) => ({ ...m, [pendingUnmapped.raw]: zone.id }));
 			setPendingUnmapped(null);
 		}
 	};
@@ -516,16 +322,12 @@ function App() {
 		const wasDone = isZoneDone;
 		setCompleted((c) => {
 			const next = { ...c };
-			for (const task of activeZone.tasks) next[task.id] = !wasDone;
+			for (const task of mainTasks(activeZone)) next[task.id] = !wasDone;
 			return next;
 		});
-		// Auto-advance when completing (not when un-completing) and the game isn't telling us
-		// where to be. With autodetect ON, the player's actual zone is authoritative.
-		if (!wasDone && autodetect !== "on") {
-			const nextIdx = activeZoneIndex + 1;
-			if (nextIdx < activeAct.zones.length) {
-				setActiveZoneByAct((c) => ({ ...c, [activeAct.id]: nextIdx }));
-			}
+		// Sem detecção automática, concluir já avança para a próxima área.
+		if (!wasDone && autodetect !== "on" && activeZoneIndex + 1 < activeAct.zones.length) {
+			setActiveZoneByAct((c) => ({ ...c, [activeAct.id]: activeZoneIndex + 1 }));
 		}
 	};
 
@@ -534,85 +336,37 @@ function App() {
 		setClickThrough(Boolean(result));
 	};
 
-	const handleProfileChange = (p: ProfileId) => {
-		// Switching class profile also re-classes the active character: the
-		// character keeps its name and progress slot but the leveling content
-		// changes. Persisted via the `characters` effect.
-		setProfile(p);
-		setGemsOpen(false);
-		setCharacters((cs) => {
-			if (!cs[activeCharacter]) {
-				return { ...cs, [activeCharacter]: { class: p, createdAt: Date.now() } };
-			}
-			if (cs[activeCharacter].class === p) return cs;
-			return { ...cs, [activeCharacter]: { ...cs[activeCharacter], class: p } };
-		});
-		const nextCompleted = loadProgress(p, activeCharacter);
-		const nextZones = loadZoneByAct(p, activeCharacter);
+	const switchCharacter = (name: string) => {
+		const nextCompleted = loadProgress(name);
+		const next = startPosition(name, nextCompleted);
+		setActiveCharacter(name);
 		setCompleted(nextCompleted);
-		setActiveZoneByAct(nextZones);
-		// If the new (profile, character) combo has no saved position, jump
-		// to the first uncompleted zone across the new merged guide.
-		if (Object.keys(nextZones).length === 0) {
-			const target = findFirstUncompleted(getMergedGuide(p), nextCompleted);
-			if (target) {
-				setActiveActId(target.actId);
-				setActiveZoneByAct({ [target.actId]: target.zoneIndex });
-			}
-		}
+		setActiveActId(next.actId);
+		setActiveZoneByAct(next.zoneByAct);
 	};
 
 	const handleCharacterChange = (name: string) => {
-		if (!name || name === activeCharacter) return;
 		const trimmed = name.trim();
-		if (!trimmed) return;
-		// Auto-register the character against the current class profile if
-		// it's brand new. Otherwise use its stored class.
+		if (!trimmed || trimmed === activeCharacter) return;
 		setCharacters((cs) => {
-			if (cs[trimmed]) return cs;
-			return { ...cs, [trimmed]: { class: profile, createdAt: Date.now() } };
+			const base = cs[activeCharacter] ? cs : { ...cs, [activeCharacter]: { createdAt: Date.now() } };
+			return base[trimmed] ? base : { ...base, [trimmed]: { createdAt: Date.now() } };
 		});
-		const targetClass = characters[trimmed]?.class ?? profile;
-		setProfile(targetClass);
-		setActiveCharacter(trimmed);
-		setGemsOpen(false);
-		const nextCompleted = loadProgress(targetClass, trimmed);
-		const nextZones = loadZoneByAct(targetClass, trimmed);
-		setCompleted(nextCompleted);
-		setActiveZoneByAct(nextZones);
-		// Jump to first uncompleted zone for new / freshly-reset characters.
-		if (Object.keys(nextZones).length === 0) {
-			const target = findFirstUncompleted(getMergedGuide(targetClass), nextCompleted);
-			if (target) {
-				setActiveActId(target.actId);
-				setActiveZoneByAct({ [target.actId]: target.zoneIndex });
-			}
-		}
+		switchCharacter(trimmed);
 	};
 
 	const handleDeleteCharacter = (name: string) => {
 		if (!characters[name]) return;
-		// Wipe stored progress for the character across both class slots
-		// (in case it was re-classed at some point).
-		for (const p of ["standard", "monk"] as ProfileId[]) {
-			localStorage.removeItem(getProgressKey(p, name));
-			localStorage.removeItem(getZoneByActKey(p, name));
-		}
+		localStorage.removeItem(progressKey(name));
+		localStorage.removeItem(zoneByActKey(name));
 		setCharacters((cs) => {
 			const next = { ...cs };
 			delete next[name];
 			return next;
 		});
-		// If we deleted the active character, fall back to another known
-		// character or the default slot.
 		if (activeCharacter === name) {
 			const remaining = Object.keys(characters).filter((c) => c !== name);
-			const fallback = remaining[0] ?? DEFAULT_CHARACTER_NAME;
-			setActiveCharacter(fallback);
-			const fallbackClass = characters[fallback]?.class ?? profile;
-			setProfile(fallbackClass);
-			setCompleted(loadProgress(fallbackClass, fallback));
-			setActiveZoneByAct(loadZoneByAct(fallbackClass, fallback));
+			switchCharacter(remaining[0] ?? DEFAULT_CHARACTER_NAME);
 		}
 	};
 
@@ -623,45 +377,30 @@ function App() {
 
 	const handleFocusTrackingChange = (next: "on" | "off") => {
 		setFocusTracking(next);
-		localStorage.setItem("poe2-overlay-focus-track", next);
+		localStorage.setItem(KEYS.focusTrack, next);
 		window.overlay?.setFocusTracking(next === "on");
 	};
 
-	// Push initial focus-tracking state to main on mount.
-	useEffect(() => {
-		window.overlay?.setFocusTracking(focusTracking === "on");
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
-
-	// Bulk-mark every task in every zone BEFORE the current zone as completed.
-	// Lets a user who's already mid-campaign record their existing progress in
-	// one click instead of ticking each zone manually.
+	// Marca o caminho principal de todas as áreas antes da atual.
 	const catchUpToHere = () => {
 		setCompleted((c) => {
 			const next = { ...c };
-			for (const act of guide) {
-				if (act.id === activeActId) {
-					// Same act: mark zones strictly before the active zone index.
-					for (let i = 0; i < activeZoneIndex; i++) {
-						for (const task of act.zones[i].tasks) next[task.id] = true;
-					}
-					break;
+			for (const act of campaign) {
+				const last = act.id === activeActId ? activeZoneIndex : act.zones.length;
+				for (let i = 0; i < last; i++) {
+					for (const task of mainTasks(act.zones[i])) next[task.id] = true;
 				}
-				// Prior acts: mark every task in every zone.
-				for (const zone of act.zones) {
-					for (const task of zone.tasks) next[task.id] = true;
-				}
+				if (act.id === activeActId) break;
 			}
 			return next;
 		});
 	};
 
-	const handleResetProfile = () => {
-		// "Reset profile" now wipes the ACTIVE CHARACTER'S progress only —
-		// other characters on the same class profile are untouched.
-		localStorage.removeItem(getProgressKey(profile, activeCharacter));
-		localStorage.removeItem(getZoneByActKey(profile, activeCharacter));
+	const handleResetCharacter = () => {
+		localStorage.removeItem(progressKey(activeCharacter));
+		localStorage.removeItem(zoneByActKey(activeCharacter));
 		setCompleted({});
+		setActiveActId(campaign[0].id);
 		setActiveZoneByAct({});
 	};
 
@@ -669,17 +408,25 @@ function App() {
 		const keys: string[] = [];
 		for (let i = 0; i < localStorage.length; i++) {
 			const key = localStorage.key(i);
-			if (key && key.startsWith("poe2-overlay-")) keys.push(key);
+			if (key && key.startsWith(STORAGE_PREFIX)) keys.push(key);
 		}
 		keys.forEach((k) => localStorage.removeItem(k));
 		location.reload();
 	};
 
+	const zoneLabel = (zoneId: string) => {
+		const hit = zoneIndex.byZoneId.get(zoneId);
+		const zone = hit ? zoneAt(hit) : undefined;
+		if (!hit || !zone) return zoneId;
+		const act = campaign.find((a) => a.id === hit.actId);
+		return `${zoneDisplayName(zone)} (${act?.label ?? hit.actId})`;
+	};
+
 	return (
 		<div className="app" ref={appRef}>
 			<OverlayHeader
-				profile={profile}
-				activeActId={activeActId}
+				act={activeAct}
+				perm={perm}
 				clickThrough={clickThrough}
 				onToggleClickThrough={toggleClickThrough}
 				settingsOpen={settingsOpen}
@@ -687,19 +434,25 @@ function App() {
 				onCloseApp={() => window.overlay?.closeApp()}
 			/>
 			{pendingUnmapped && (
-				<div className="learnBanner" data-always-interactive="true">
+				<div className="learnBanner" data-testid="learn-banner" data-always-interactive="true">
 					<div className="learnBanner__body">
 						<div className="learnBanner__title">
-							New area ID: <strong>{pendingUnmapped.raw}</strong>
+							Área desconhecida: <strong>{pendingUnmapped.raw}</strong>
 						</div>
 						<div className="learnBanner__hint">
-							Click the matching zone in the strip below to teach the overlay. {settingsOpen && <em>(Close Settings first.)</em>}
+							O overlay ficou onde estava. Se for uma área da campanha, clique nela na barra abaixo para ensinar;
+							se for esconderijo, pode fechar este aviso.
+							{settingsOpen && <em> (Feche as Configurações antes.)</em>}
 						</div>
 					</div>
 					<button
 						className="learnBanner__close"
-						onClick={(e) => { e.currentTarget.blur(); setPendingUnmapped(null); }}
-						title="Dismiss"
+						data-testid="learn-banner-close"
+						onClick={(e) => {
+							e.currentTarget.blur();
+							setPendingUnmapped(null);
+						}}
+						title="Fechar aviso"
 					>
 						✕
 					</button>
@@ -707,47 +460,52 @@ function App() {
 			)}
 			{settingsOpen ? (
 				<SettingsPanel
-					profile={profile}
 					autodetect={autodetect}
 					autocompleteOnLeave={autocompleteOnLeave}
 					clientLogPath={clientLogPath}
 					defaultClientLogPath={defaultClientLogPath}
-					lastDetectedZone={lastDetectedZone}
+					lastDetected={lastDetected}
 					focusTracking={focusTracking}
 					learnedMap={learnedMap}
+					zoneLabel={zoneLabel}
 					characters={characters}
 					activeCharacter={activeCharacter}
-					onProfileChange={handleProfileChange}
 					onCharacterChange={handleCharacterChange}
 					onDeleteCharacter={handleDeleteCharacter}
 					onAutodetectChange={setAutodetect}
 					onAutocompleteOnLeaveChange={setAutocompleteOnLeave}
 					onClientLogPathChange={handleClientLogPathChange}
 					onFocusTrackingChange={handleFocusTrackingChange}
-					onDeleteLearned={deleteLearned}
-					onClearAllLearned={clearAllLearned}
-					onResetProfile={handleResetProfile}
+					onDeleteLearned={(raw) =>
+						setLearnedMap((m) => {
+							const next = { ...m };
+							delete next[raw];
+							return next;
+						})
+					}
+					onClearAllLearned={() => setLearnedMap({})}
+					onResetCharacter={handleResetCharacter}
 					onResetAll={handleResetAll}
 				/>
 			) : (
 				<>
-			<ActTabs acts={guide} activeActId={activeActId} onSelectAct={(id) => { setActiveActId(id); setGemsOpen(false); }} />
-
-			{!gemsOpen && (
-				<>
-					<ProgressStrip zones={activeAct.zones} activeZoneIndex={activeZoneIndex} completed={completed} onZoneSelect={setZoneIndex} />
-
+					<ActTabs acts={campaign} activeActId={activeActId} onSelectAct={setActiveActId} />
+					<ProgressStrip
+						zones={activeAct.zones}
+						activeZoneIndex={activeZoneIndex}
+						completed={completed}
+						onZoneSelect={setZoneIndex}
+					/>
 					<main className="guideMain">
-						{activeZone ? (
-							<ZoneCard zone={activeZone} completed={completed} onToggleTask={toggleTask} autocompleteOnLeave={autocompleteOnLeave} />
-						) : (
-							<div className="emptyState">
-								<div className="emptyTitle">{activeAct.label}</div>
-								<div className="emptyText">No zones added yet.</div>
-							</div>
+						{activeZone && (
+							<ZoneCard
+								zone={activeZone}
+								completed={completed}
+								onToggleTask={toggleTask}
+								autocompleteOnLeave={autocompleteOnLeave}
+							/>
 						)}
 					</main>
-
 					{activeZone && (
 						<ZoneNav
 							activeIndex={activeZoneIndex}
@@ -758,13 +516,9 @@ function App() {
 							onNext={() => setZoneIndex(activeZoneIndex + 1)}
 							onMarkDone={markZoneDone}
 							onCatchUp={catchUpToHere}
-							currentZoneName={activeZone.name}
+							currentZoneName={zoneDisplayName(activeZone)}
 						/>
 					)}
-				</>
-			)}
-
-			<GemsPanel key={`${profile}:${activeActId}`} act={activeActId} profile={profile} open={gemsOpen} onToggle={toggleGems} />
 				</>
 			)}
 		</div>

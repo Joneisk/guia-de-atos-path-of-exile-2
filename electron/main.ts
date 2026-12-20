@@ -17,14 +17,14 @@ if (!gotLock) {
 	// Halt module evaluation — nothing below should run in the duplicate
 	// process. Throwing here is the documented Electron pattern; the
 	// `app.quit()` above takes effect on the next tick.
-	throw new Error("Another ExileXP instance is already running");
+	throw new Error("O Guia Campanha PoE2 já está aberto");
 }
 
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let clickThrough = false;
 let desiredHeight = 390;
-let desiredWidth = 460;
+let desiredWidth = 320;
 // Tracks Ctrl+Shift+H state: when true, the user explicitly hid the window
 // and the focus-watcher must not re-show it on the next foreground change.
 // Cleared when the user presses Ctrl+Shift+H again to bring the window back.
@@ -75,7 +75,9 @@ function getEffectiveClientLogPath(): string | null {
 	return userClientLogPath ?? defaultClientLogPath;
 }
 
-const isDev = !app.isPackaged;
+// Só usa o servidor do Vite quando o script de dev pede (NODE_ENV=development).
+// Assim `electron .` (teste ponta a ponta) carrega o dist/ já gerado.
+const isDev = process.env.NODE_ENV === "development";
 
 // ── Window position persistence ───────────────────────────────────────────
 // We can't use localStorage from main, so we stash a small JSON file in the
@@ -123,7 +125,7 @@ function clampToWorkArea(state: WindowState, width: number, height: number): Win
 }
 
 function createWindow() {
-	const initialWidth = 460;
+	const initialWidth = 320;
 	const initialHeight = 390;
 	const saved = loadWindowState();
 	const initialPos = saved
@@ -217,10 +219,10 @@ function resolveTrayIconPath(): string | null {
 function buildTrayMenu(): Menu {
 	const isVisible = win?.isVisible() ?? false;
 	return Menu.buildFromTemplate([
-		{ label: isVisible ? "Hide overlay" : "Show overlay", click: toggleWindowVisible },
+		{ label: isVisible ? "Esconder overlay" : "Mostrar overlay", click: toggleWindowVisible },
 		{ type: "separator" },
 		{
-			label: "Quit ExileXP",
+			label: "Fechar o Guia Campanha PoE2",
 			click: () => {
 				app.quit();
 			},
@@ -240,7 +242,7 @@ function createTray() {
 	}
 	const image = nativeImage.createFromPath(iconPath);
 	tray = new Tray(image);
-	tray.setToolTip("ExileXP");
+	tray.setToolTip("Guia Campanha PoE2");
 	tray.setContextMenu(buildTrayMenu());
 	tray.on("click", toggleWindowVisible);
 	// Keep the menu's "Show / Hide" label in sync as visibility changes.
@@ -263,7 +265,7 @@ app.on("second-instance", () => {
 
 app.whenReady().then(() => {
 	if (process.platform === "win32") {
-		app.setAppUserModelId("com.exilexp.overlay");
+		app.setAppUserModelId("br.guia.campanha.poe2");
 	}
 
 	createWindow();
@@ -396,7 +398,7 @@ app.whenReady().then(() => {
 	ipcMain.handle("overlay:pick-client-log-path", async () => {
 		if (!win) return null;
 		const result = await dialog.showOpenDialog(win, {
-			title: "Select Path of Exile 2 folder",
+			title: "Escolha a pasta do Path of Exile 2",
 			properties: ["openDirectory"],
 		});
 		if (result.canceled || result.filePaths.length === 0) return null;

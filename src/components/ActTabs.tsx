@@ -1,7 +1,7 @@
-import type { ActGuide, ActId } from "../types/guide";
+import type { Act, ActId } from "../types/campaign";
 
 type Props = {
-	acts: ActGuide[];
+	acts: Act[];
 	activeActId: ActId;
 	onSelectAct: (id: ActId) => void;
 };
@@ -12,8 +12,13 @@ export default function ActTabs({ acts, activeActId, onSelectAct }: Props) {
 			{acts.map((act) => (
 				<button
 					key={act.id}
+					data-testid={`act-tab-${act.id}`}
 					className={`actTab ${act.id === activeActId ? "actTab--active" : ""}`}
-					onClick={() => onSelectAct(act.id)}
+					onClick={(e) => {
+						e.currentTarget.blur();
+						onSelectAct(act.id);
+					}}
+					title={`${act.label} · ${act.title}`}
 				>
 					{act.label}
 				</button>

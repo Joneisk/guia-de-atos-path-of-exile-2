@@ -1,11 +1,10 @@
 import { useRef, useState } from "react";
-import type { ActId, ProfileId } from "../types/guide";
+import type { Act } from "../types/campaign";
 import SettingsButton from "./SettingsButton";
-import { ACT_SHOP_REGEX } from "../data/shopRegex";
 
 type Props = {
-	profile: ProfileId;
-	activeActId: ActId;
+	act: Act;
+	perm: { done: number; total: number };
 	clickThrough: boolean;
 	onToggleClickThrough: () => void;
 	settingsOpen: boolean;
@@ -13,56 +12,18 @@ type Props = {
 	onCloseApp: () => void;
 };
 
-const GUIDE_URLS: Record<ProfileId, { url: string; label: string }> = {
-	standard: { url: "https://domistae.github.io/poe2-leveling/", label: "domistae's guide" },
-	monk: {
-		url: "https://mobalytics.gg/poe-2/profile/fgkorbyn21/builds/0-5-league-start-monk-leveling-guide",
-		label: "FGKorbyn21's monk guide",
-	},
-};
-
-export default function OverlayHeader({ profile, activeActId, clickThrough, onToggleClickThrough, settingsOpen, onOpenSettings, onCloseApp }: Props) {
-	const guide = GUIDE_URLS[profile];
-	const actRegex = ACT_SHOP_REGEX[activeActId];
-
-	// Two-click confirmation on the close button. First click → label
-	// becomes "?" and stays for 3 s. Second click within that window
-	// actually quits. Mirrors the Catch-up button pattern in ZoneNav.
+export default function OverlayHeader({
+	act,
+	perm,
+	clickThrough,
+	onToggleClickThrough,
+	settingsOpen,
+	onOpenSettings,
+	onCloseApp,
+}: Props) {
+	// Fechar pede dois cliques: o primeiro vira "?" por 3 s.
 	const [closeConfirming, setCloseConfirming] = useState(false);
 	const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-	// "Copy Regex" button: flashes "Done" for 1.2 s after a successful
-	// clipboard write. Falls back to a hidden textarea + execCommand when
-	// navigator.clipboard isn't reachable (some Electron contexts).
-	const [regexCopied, setRegexCopied] = useState(false);
-	const regexTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-	async function handleCopyRegex(e: React.MouseEvent<HTMLButtonElement>) {
-		e.currentTarget.blur();
-		if (!actRegex) return;
-		let ok = false;
-		try {
-			if (navigator.clipboard?.writeText) {
-				await navigator.clipboard.writeText(actRegex);
-				ok = true;
-			} else {
-				const ta = document.createElement("textarea");
-				ta.value = actRegex;
-				ta.style.position = "fixed";
-				ta.style.opacity = "0";
-				document.body.appendChild(ta);
-				ta.select();
-				ok = document.execCommand("copy");
-				document.body.removeChild(ta);
-			}
-		} catch {
-			ok = false;
-		}
-		if (!ok) return;
-		setRegexCopied(true);
-		if (regexTimerRef.current) clearTimeout(regexTimerRef.current);
-		regexTimerRef.current = setTimeout(() => setRegexCopied(false), 1200);
-	}
 
 	function clearCloseTimer() {
 		if (closeTimerRef.current) {
@@ -84,65 +45,57 @@ export default function OverlayHeader({ profile, activeActId, clickThrough, onTo
 		onCloseApp();
 	}
 
-	function handleGuideClick(e: React.MouseEvent<HTMLAnchorElement>) {
-		// Only Shift-click opens the guide — keeps stray clicks from accidentally
-		// launching a browser tab mid-raid.
-		e.preventDefault();
-		if (!e.shiftKey) return;
-		window.open(guide.url, "_blank");
-	}
-
 	return (
 		<div className="overlayHeader">
-			<div className="overlayHeaderLeft">
-				<span className="overlayTitle">
-					ExileXP <span className="overlayVersion">v{__APP_VERSION__}</span>
+			<div className="overlayHeaderTop">
+				<span className="overlayTitle" data-testid="act-title" title={`${act.label} · ${act.title}`}>
+					{act.label} · {act.title}
+				</span>
+				<div className="overlayHeaderRight">
+					<SettingsButton open={settingsOpen} onClick={onOpenSettings} />
+					<button
+						className={`clickThroughBtn ${clickThrough ? "clickThroughBtn--locked" : ""}`}
+						onClick={(e) => {
+							onToggleClickThrough();
+							e.currentTarget.blur();
+						}}
+						title={
+							clickThrough
+								? "Clique atravessa: ligado — clique aqui para desligar (Ctrl+Shift+X)"
+								: "Clique atravessa: desligado (Ctrl+Shift+X)"
+						}
+						data-always-interactive="true"
+					>
+						{clickThrough ? "⊘" : "◎"}
+					</button>
+					<button
+						className={`closeAppBtn${closeConfirming ? " closeAppBtn--confirming" : ""}`}
+						onClick={handleClose}
+						title={closeConfirming ? "Clique de novo para fechar" : "Fechar"}
+						data-always-interactive="true"
+					>
+						{closeConfirming ? "?" : "✕"}
+					</button>
+				</div>
+			</div>
+			<div className="overlayHeaderBottom">
+				<span
+					className="permSummary"
+					data-testid="perm-summary"
+					title="Bônus permanentes deste ato (vida, resistência, espírito, pontos de passiva...)"
+				>
+					Bônus permanentes: {perm.done}/{perm.total}
 				</span>
 				<button
 					className="overlayHint overlayHintBtn"
-					onClick={(e) => { e.currentTarget.blur(); window.overlay?.toggleHide(); }}
-					title="Click to hide / show overlay (same as Ctrl+Shift+H)"
+					onClick={(e) => {
+						e.currentTarget.blur();
+						window.overlay?.toggleHide();
+					}}
+					title="Esconder / mostrar o overlay (Ctrl+Shift+H)"
 					data-always-interactive="true"
 				>
-					Ctrl+Shift+H(ide)
-				</button>
-			</div>
-			<div className="overlayHeaderRight">
-				<a
-					className="overlayGuideLink"
-					href={guide.url}
-					onClick={handleGuideClick}
-					title={`Shift-click to open ${guide.label} in your browser`}
-					data-always-interactive="true"
-				>
-					Guide ↗
-				</a>
-				{actRegex && (
-					<button
-						className={`shopRegexBtn${regexCopied ? " shopRegexBtn--ok" : ""}`}
-						onClick={handleCopyRegex}
-						title="Copy this act's vendor-search regex to clipboard"
-						data-always-interactive="true"
-					>
-						{regexCopied ? "Done" : "Copy Regex"}
-					</button>
-				)}
-				<SettingsButton open={settingsOpen} onClick={onOpenSettings} />
-				<button
-					className={`clickThroughBtn ${clickThrough ? "clickThroughBtn--locked" : ""}`}
-					onClick={(e) => { onToggleClickThrough(); e.currentTarget.blur(); }}
-					title={clickThrough ? "Click-through ON — click here to disable" : "Click-through OFF (interactive)"}
-					data-always-interactive="true"
-				>
-					{clickThrough ? "⊘" : "◎"}
-				</button>
-				<button
-					className={`closeAppBtn${closeConfirming ? " closeAppBtn--confirming" : ""}`}
-					onClick={handleClose}
-					title={closeConfirming ? "Click again to confirm close" : "Close ExileXP"}
-					data-always-interactive="true"
-				>
-					{closeConfirming ? "?" : "✕"}
+					Esconder (Ctrl+Shift+H)
 				</button>
 			</div>
 		</div>
