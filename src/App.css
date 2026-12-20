@@ -1069,3 +1069,15 @@ textarea:focus-visible {
 .settingsPath {
 	overflow-wrap: anywhere;
 }
+
+/* Aviso de erro (ErrorBoundary) */
+.appError {
+	padding: 12px;
+	gap: 8px;
+	align-items: flex-start;
+	font-size: var(--font-task);
+}
+
+.appError__reload {
+	cursor: pointer;
+}

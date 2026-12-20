@@ -86,10 +86,10 @@ const ato5: Act = {
 			],
 		},
 		hideaway("2", [
-			principal("a5-hideaway-2-vial", "Fale com o {npc:Elwynian} e beba o {item:Mysterious Vial}", {
-				rewards: [perm("+5% vida máx.")],
+			opcionalBase("a5-hideaway-2-vial", "Fale com o {npc:Elwynian} e beba o {item:Mysterious Vial}", "vale", [perm("+5% vida máx.")], {
 				note: "Só destruir os ninhos não dá o bônus: beba o frasco.",
 			}),
+			principal("a5-hideaway-2-plaza", "Pegue o WP para o {loc:Plaza of Patrons}"),
 		]),
 		{
 			id: "a5-plaza",
@@ -111,8 +111,7 @@ const ato5: Act = {
 			waypoint: true,
 			tasks: [
 				boss("a5-arena-thrax", "Mate {boss:Thrax, Cyclops of Trarthus} e pegue a {item:Veronica}"),
-				principal("a5-arena-livro", "Entregue a {item:Veronica} ao {npc:Cedrus} e leia o livro", {
-					rewards: [livro],
+				opcionalBase("a5-arena-livro", "Entregue a {item:Veronica} ao {npc:Cedrus} e leia o livro", "vale", [livro], {
 					unconfirmed: true,
 					note: livroNota,
 				}),
@@ -155,8 +154,8 @@ const ato5: Act = {
 			waypoint: true,
 			tasks: [
 				principal("a5-crypt-elwynian", "Invoque o {npc:Elwynian} na entrada"),
-				boss("a5-crypt-revulsion", "Mate a {boss:Blighted Revulsion}; use o {item:Gemcrust Skull}", {
-					rewards: [perm("+40 Espírito")],
+				opcionalBase("a5-crypt-revulsion", "Mate a {boss:Blighted Revulsion}; use o {item:Gemcrust Skull}", "vale", [perm("+40 Espírito")], {
+					boss: true,
 					note: "Destrua o Heart of the Blight primeiro; fique de costas para a parede.",
 				}),
 				principal("a5-crypt-gema", "Fale com o {npc:Elwynian}", { rewards: [gema("Gema bruta de habilidade nv. 14")] }),
@@ -200,8 +199,8 @@ const ato5: Act = {
 			level: "59",
 			waypoint: true,
 			tasks: [
-				boss("a5-den-armando", "{loc:Theater of Flesh}: mate {boss:Armando, the Showman}", {
-					rewards: [livro],
+				opcionalBase("a5-den-armando", "{loc:Theater of Flesh}: mate {boss:Armando, the Showman}", "vale", [livro], {
+					boss: true,
 					unconfirmed: true,
 					note: `Leia o livro que ele dropa. ${livroNota}`,
 				}),

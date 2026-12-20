@@ -37,8 +37,8 @@ const ato1: Act = {
 			level: "2",
 			waypoint: true,
 			tasks: [
-				boss("a1-clearfell-beira", "Mate {boss:Beira of the Rotten Pack} (ao norte)", {
-					rewards: [perm("+10% res. a frio")],
+				opcional("a1-clearfell-beira", "Mate {boss:Beira of the Rotten Pack} (ao norte)", "vale", [perm("+10% res. a frio")], {
+					boss: true,
 				}),
 				principal("a1-clearfell-sair", "Siga pela ponte até {loc:The Grelwood}"),
 				opcional("a1-clearfell-devourer", "{loc:Mud Burrow}: mate {boss:The Devourer}", "pule", [gema("Gema de habilidade nv. 2")], {
@@ -152,8 +152,8 @@ const ato1: Act = {
 			waypoint: true,
 			route: "Rastros de sangue levam ao Crowbell; a placa aponta as Farmlands.",
 			tasks: [
-				boss("a1-hunting-crowbell", "Mate {boss:The Crowbell}", {
-					rewards: [perm("+2 pontos de passiva")],
+				opcional("a1-hunting-crowbell", "Mate {boss:The Crowbell}", "vale", [perm("+2 pontos de passiva")], {
+					boss: true,
 					note: "Cuidado com o pisão; ele foge com pouca vida.",
 				}),
 				principal("a1-hunting-wps", "Pegue os WPs de {loc:Freythorn} e {loc:Ogham Farmlands}"),
@@ -171,8 +171,8 @@ const ato1: Act = {
 			route: "A fumaça do altar grande aponta para cada altar pequeno.",
 			tasks: [
 				principal("a1-freythorn-altares", "Ative os 3 {item:Ritual Altars} pequenos"),
-				boss("a1-freythorn-king", "No altar grande, mate {boss:The King in the Mists}", {
-					rewards: [perm("+30 Espírito"), gema("Gema de Espírito nv. 4")],
+				opcional("a1-freythorn-king", "No altar grande, mate {boss:The King in the Mists}", "vale", [perm("+30 Espírito"), gema("Gema de Espírito nv. 4")], {
+					boss: true,
 				}),
 				opcional("a1-freythorn-ominous", "Purifique os {item:Ominous Altars}; Charm com o {npc:Finn}", "pule", [
 					item("Charm (Rubi, Safira ou Topázio)"),
@@ -186,8 +186,7 @@ const ato1: Act = {
 			level: "12",
 			waypoint: true,
 			tasks: [
-				principal("a1-farmlands-lute", "Pegue o {item:Una's Lute} na casa perto do checkpoint", {
-					rewards: [perm("+2 pontos de passiva")],
+				opcional("a1-farmlands-lute", "Pegue o {item:Una's Lute} na casa perto do checkpoint", "vale", [perm("+2 pontos de passiva")], {
 					note: "Entregue à Una na cidade para ganhar os pontos.",
 				}),
 				principal("a1-farmlands-vila", "Entre em {loc:Ogham Village}"),
@@ -232,7 +231,9 @@ const ato1: Act = {
 			waypoint: true,
 			route: "Em cada andar, vá no sentido oposto ao do andar de cima.",
 			tasks: [
-				boss("a1-manor-candlemass", "Mate {boss:Candlemass} no 1º andar", { rewards: [perm("+20 vida máx.")] }),
+				opcional("a1-manor-candlemass", "Mate {boss:Candlemass} no 1º andar", "vale", [perm("+20 vida máx.")], {
+					boss: true,
+				}),
 				boss("a1-manor-geonor", "Desça e mate {boss:Geonor}, o chefe do ato", {
 					note: "Fase 2: role por baixo da espada dele.",
 				}),

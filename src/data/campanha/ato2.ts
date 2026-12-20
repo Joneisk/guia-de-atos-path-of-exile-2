@@ -144,8 +144,8 @@ const ato2: Act = {
 			waypoint: true,
 			tasks: [
 				principal("a2-keth-relic", "Mate cobras até cair a {item:Kabala Clan Relic}"),
-				boss("a2-keth-kabala", "Mate {boss:Kabala, Constrictor Queen} no {loc:Venom Pit}", {
-					rewards: [perm("+2 pontos de passiva")],
+				opcional("a2-keth-kabala", "Mate {boss:Kabala, Constrictor Queen} no {loc:Venom Pit}", "vale", [perm("+2 pontos de passiva")], {
+					boss: true,
 				}),
 				principal("a2-keth-lost-city", "Entre em {loc:The Lost City}"),
 				opcional("a2-keth-prayer", "{item:Abandoned Prayer}, descendo a escada", "pule", [item("Amuleto mágico")]),
@@ -194,8 +194,7 @@ const ato2: Act = {
 			waypoint: true,
 			tasks: [
 				principal("a2-valley-seals", "Ache os 3 {item:Ancient Seals} (pelas bordas)"),
-				principal("a2-valley-altar", "Ache o {item:Medallion} e ponha as 2 relíquias no altar", {
-					rewards: [perm("+1 espaço de Charm")],
+				opcional("a2-valley-altar", "Ache o {item:Medallion} e ponha as 2 relíquias no altar", "vale", [perm("+1 espaço de Charm")], {
 					unconfirmed: true,
 					note: "Escolha também +30% cargas ou +30% duração de Charm.",
 				}),
@@ -230,8 +229,7 @@ const ato2: Act = {
 			level: "28",
 			waypoint: true,
 			tasks: [
-				principal("a2-deshar-dekhara", "Pegue o {item:Fallen Dekhara} perto da torre", {
-					rewards: [perm("+2 pontos de passiva")],
+				opcional("a2-deshar-dekhara", "Pegue o {item:Fallen Dekhara} perto da torre", "vale", [perm("+2 pontos de passiva")], {
 					note: "Leve a Final Letter ao Shambrin na cidade.",
 				}),
 				boss("a2-deshar-twins", "Área lateral: mate os {boss:Watchful Twins} (abutres)", {
@@ -260,7 +258,7 @@ const ato2: Act = {
 			level: "30",
 			waypoint: true,
 			tasks: [
-				principal("a2-spires-shrine", "Use o santuário {item:Sisters of Garukhan}", { rewards: [perm("+10% res. a raio")] }),
+				opcional("a2-spires-shrine", "Use o santuário {item:Sisters of Garukhan}", "vale", [perm("+10% res. a raio")]),
 				boss("a2-spires-tor-gul", "Mate {boss:Tor Gul}", { note: "Uma das lutas mais duras do ato: tenha res. a raio." }),
 				principal("a2-spires-volta", "Volte e fale com a {npc:Sekhema Asala}"),
 			],
@@ -291,8 +289,8 @@ const ato2: Act = {
 			route: "Ordem das salas: Ritual > Cálice > Ampulheta > Desafio.",
 			tasks: [
 				principal("a2-trial-barya", "Na entrada, escolha a {item:Djinn Barya} nv. 28"),
-				boss("a2-trial-rattlecage", "Complete o trial: mate {boss:Rattlecage, the Earthbreaker}", {
-					rewards: [perm("1ª Ascensão"), gema("Gema bruta de Espírito")],
+				opcional("a2-trial-rattlecage", "Complete o trial: mate {boss:Rattlecage, the Earthbreaker}", "vale", [perm("1ª Ascensão"), gema("Gema bruta de Espírito")], {
+					boss: true,
 				}),
 			],
 		},

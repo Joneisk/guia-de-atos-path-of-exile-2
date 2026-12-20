@@ -6,14 +6,18 @@ export type LogEvent =
 	| { type: "name"; name: string }
 	| { type: "scene-cleared"; kind: string };
 
+// Toda linha começa com data, hora, números e "[NÍVEL Client N] ". As regras
+// abaixo exigem a mensagem logo depois disso: chat ("#Fulano: ...") não casa.
+const PREFIX = String.raw`^[^\[]*\[[A-Z]+ Client \d+\] `;
+
 // ID interno da área ("G1_1"): igual em qualquer idioma do cliente.
-const GEN_RE = /Generating level \d+ area "([^"]+)"/;
+const GEN_RE = new RegExp(PREFIX + String.raw`Generating level \d+ area "([^"]+)"`);
 // Nome exibido da cena; "(null)"/"(unknown)" marcam a tela de transição.
-const SCENE_RE = /\[SCENE\] Set Source \[(.+?)\]/;
+const SCENE_RE = new RegExp(PREFIX + String.raw`\[SCENE\] Set Source \[(.+?)\]`);
 const SCENE_BLANK = new Set(["(null)", "(unknown)"]);
-const ENTERED_EN_RE = /You have entered ([^.\r\n]+?)\./;
+const ENTERED_EN_RE = new RegExp(PREFIX + String.raw`: You have entered ([^.\r\n]+?)\.`);
 // Frase do cliente em português: não confirmada, serve só de reserva.
-const ENTERED_PT_RE = /Você entrou em ([^.\r\n]+?)\./;
+const ENTERED_PT_RE = new RegExp(PREFIX + String.raw`: Você entrou em ([^.\r\n]+?)\.`);
 
 export function parseLogLine(line: string): LogEvent | null {
 	const gen = line.match(GEN_RE);

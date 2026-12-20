@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Act } from "../types/campaign";
-import { buildZoneIndex, normalizeName, pickHit, resolveAreaId, resolveName, type ZoneHit } from "./zoneResolve";
+import { buildZoneIndex, normalizeName, resolveAreaId, resolveName, type ZoneHit } from "./zoneResolve";
 
 const ato1: Act = {
 	id: "ato1",
@@ -80,47 +80,5 @@ describe("resolveName", () => {
 
 	it("não acha nome desconhecido", () => {
 		expect(resolveName(idx, "Nome Que Não Existe")).toEqual([]);
-	});
-});
-
-describe("pickHit", () => {
-	it("escolhe a visita à frente do jogador", () => {
-		expect(pickHit([h1, h3], { actId: "ato1", zoneIndex: 2 }, () => false)).toEqual(h3);
-	});
-
-	it("pula a visita já concluída", () => {
-		expect(pickHit([h1, h3], { actId: "ato1", zoneIndex: 0 }, (h) => h.zoneIndex === 1)).toEqual(h3);
-	});
-
-	it("prefere candidatos do ato atual", () => {
-		const outroAto: ZoneHit = { actId: "ato2", zoneIndex: 0 };
-		expect(pickHit([outroAto, h1], { actId: "ato1", zoneIndex: 0 }, () => false)).toEqual(h1);
-	});
-
-	it("aceita candidato de outro ato quando é o único", () => {
-		const outroAto: ZoneHit = { actId: "ato2", zoneIndex: 0 };
-		expect(pickHit([outroAto], { actId: "ato1", zoneIndex: 3 }, () => false)).toEqual(outroAto);
-	});
-
-	it("volta para a primeira quando todas estão concluídas", () => {
-		expect(pickHit([h1, h3], { actId: "ato1", zoneIndex: 0 }, () => true)).toEqual(h1);
-	});
-
-	it("prefere a visita do próximo ato a voltar no ato atual", () => {
-		const proximoAto: ZoneHit = { actId: "ato2", zoneIndex: 0 };
-		expect(pickHit([h1, proximoAto], { actId: "ato1", zoneIndex: 3 }, () => true)).toEqual(proximoAto);
-		expect(pickHit([h1, proximoAto], { actId: "ato1", zoneIndex: 3 }, () => false)).toEqual(proximoAto);
-	});
-
-	it("volta para uma visita anterior ainda não concluída", () => {
-		expect(pickHit([h1], { actId: "ato2", zoneIndex: 0 }, () => false)).toEqual(h1);
-	});
-
-	it("fica parado quando todas as visitas ficaram para trás e foram concluídas", () => {
-		expect(pickHit([h1, h3], { actId: "ato2", zoneIndex: 0 }, () => true)).toBeNull();
-	});
-
-	it("devolve null sem candidatos", () => {
-		expect(pickHit([], { actId: "ato1", zoneIndex: 0 }, () => false)).toBeNull();
 	});
 });

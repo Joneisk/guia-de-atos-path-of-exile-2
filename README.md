@@ -10,7 +10,7 @@ Ele fica por cima do jogo numa caixa de 320 px, troca de área sozinho conforme 
     <td align="center"><img src="docs/images/overlay-opcionais.png" alt="Área com vários opcionais" width="320"></td>
   </tr>
   <tr>
-    <td>Ato 1: caminho principal, recompensa dourada = bônus permanente.</td>
+    <td>Ato 1: caminho principal em cima; o Beira é opcional <b>vale</b> (dourado = bônus permanente).</td>
     <td>Área com vários opcionais: <b>vale</b> em verde, <b>pule</b> em cinza, "?" = não confirmado.</td>
   </tr>
 </table>
@@ -38,13 +38,19 @@ O botão ◎/⊘ no canto também liga e desliga o "clique atravessa", e continu
   - **VALE** (verde) ou **PULE** (cinza): se compensa o tempo para quem quer terminar rápido;
   - o que ele dá. Bônus permanente aparece em **dourado**, gema em azul e item em laranja;
   - **?**: informação que ainda não foi confirmada por duas fontes.
-- **Concluir área** marca o caminho principal. Os opcionais você marca um por um, e assim o contador de bônus permanentes mostra só o que você pegou de verdade.
+- **Concluir área** marca o caminho principal. Os bônus permanentes que o jogo deixa pular (Beira, Crowbell, ascensões…) ficam nos opcionais, como **VALE**, e você marca um por um; assim o contador mostra só o que você pegou de verdade. No caminho principal só ficam os obrigatórios (Oriana e o Doryani do refúgio, no Ato 6).
 - **Até aqui** marca o caminho principal de todas as áreas anteriores (para quem começou a usar no meio da campanha).
 - Em **Configurações**: personagens (cada um com o próprio progresso), detectar área automaticamente, esconder quando o jogo não estiver em foco, exportar/importar progresso e as áreas aprendidas.
 
+### Troca de área sozinha
+
+- Foi pegar um waypoint e voltou, ou voltou à cidade no meio de uma área? O overlay volta para a visita certa e **não** marca a área como feita.
+- Com **concluir ao sair** ligado, a área é marcada quando você segue adiante, inclusive a que ficou para trás quando você passou pela cidade.
+- Se ele escolher a visita errada de uma área repetida (cidade, Grelwood…), clique no ponto certo da faixa: a detecção passa a seguir dali. As setas Anterior/Próxima só folheiam o guia.
+
 ### Área desconhecida
 
-Se o jogo entrar numa área que o guia não conhece (esconderijo, por exemplo), o overlay **fica onde está** e mostra um aviso. Se for uma área da campanha, clique nela na faixa de pontos em até 60 s e o app aprende. Na próxima vez ele já vai sozinho. Se for esconderijo, é só fechar o aviso.
+Se o jogo entrar numa área da campanha que o guia não conhece, o overlay **fica onde está** e mostra um aviso: clique nela na faixa de pontos em até 60 s e o app aprende. Na próxima vez ele já vai sozinho. Esconderijos e mapas do endgame não mostram aviso: o overlay só fica onde está.
 
 ## Sem risco de ban
 

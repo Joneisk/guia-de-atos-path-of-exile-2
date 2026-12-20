@@ -29,8 +29,8 @@ const ato4: Act = {
 			waypoint: true,
 			tasks: [
 				principal("a4-whakapanu-mapa", "{item:Petrified Pirate} na costa", { rewards: [outro("Mapa rasgado (1 de 4)")] }),
-				boss("a4-whakapanu-shark", "Mate {boss:Great White One} e pegue a {item:Shark Fin}", {
-					rewards: [perm("Escolha permanente (Kaimana)")],
+				opcional("a4-whakapanu-shark", "Mate {boss:Great White One} e pegue a {item:Shark Fin}", "vale", [perm("Escolha permanente (Kaimana)")], {
+					boss: true,
 					unconfirmed: true,
 					note: "Entregue ao Kaimana em Ngakanu ou no cais. Não dá para trocar.",
 				}),
@@ -137,9 +137,12 @@ const ato4: Act = {
 			tasks: [
 				principal("a4-hinekora-poco", "Fale com o {npc:Matiki} no poço e clique nele"),
 				principal("a4-hinekora-testes", "Faça os 3 testes: {item:Kaom}, {item:Maata} e {item:Rakiata}"),
-				principal("a4-hinekora-navali", "Altar do {loc:Silent Hall}; fale com a {npc:Navali}", {
-					rewards: [perm("+5% mana máx.")],
-				}),
+				opcional(
+					"a4-hinekora-navali",
+					"Altar do {loc:Silent Hall}; fale com a {npc:Navali}",
+					"vale",
+					[perm("+5% mana máx.")]
+				),
 				opcional("a4-hinekora-cachoeira", "Baú atrás da cachoeira", "pule", [gema("Gema de Espírito nv. 12")]),
 			],
 		},
@@ -150,8 +153,7 @@ const ato4: Act = {
 			level: "47",
 			waypoint: true,
 			tasks: [
-				principal("a4-halls-tattoos", "Faça os 3 testes e pegue uma {item:Tattoo} em cada", {
-					rewards: [perm("+5% res. (ou +5 atributo) ×3")],
+				opcional("a4-halls-tattoos", "Faça os 3 testes e pegue uma {item:Tattoo} em cada", "vale", [perm("+5% res. (ou +5 atributo) ×3")], {
 					note: "Tawhoa: raio/Des · Tasalio: frio/Int · Ngamahu: fogo/For.",
 				}),
 				boss("a4-halls-yama", "Mate {boss:Yama the White} e pegue a {item:Silver Coin}"),
@@ -164,9 +166,12 @@ const ato4: Act = {
 			level: "51",
 			waypoint: true,
 			tasks: [
-				principal("a4-ancestors-navali", "Entregue a {item:Silver Coin} à {npc:Navali}", {
-					rewards: [perm("+2 pontos de passiva")],
-				}),
+				opcional(
+					"a4-ancestors-navali",
+					"Entregue a {item:Silver Coin} à {npc:Navali}",
+					"vale",
+					[perm("+2 pontos de passiva")]
+				),
 				principal("a4-ancestors-kedge", "Navegue para {loc:Kedge Bay}"),
 			],
 		},
@@ -198,9 +203,12 @@ const ato4: Act = {
 				boss("a4-journey-hartlin", "Mate {boss:Captain Hartlin} e pegue o {item:Verisium}"),
 				principal("a4-journey-dannig", "Leve ao {npc:Dannig}; volte com os {item:Verisium Spikes}"),
 				boss("a4-journey-omniphobia", "No totem, mate {boss:Omniphobia}"),
-				principal("a4-journey-tujen", "Fale com o {npc:Tujen} na cidade", {
-					rewards: [perm("+2 pontos de passiva"), gema("Gema bruta de habilidade nv. 13")],
-				}),
+				opcional(
+					"a4-journey-tujen",
+					"Fale com o {npc:Tujen} na cidade",
+					"vale",
+					[perm("+2 pontos de passiva"), gema("Gema bruta de habilidade nv. 13")]
+				),
 			],
 		},
 		{

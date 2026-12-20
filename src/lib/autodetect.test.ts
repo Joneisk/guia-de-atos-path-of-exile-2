@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Act } from "../types/campaign";
 import { buildZoneIndex, type ZoneHit } from "./zoneResolve";
-import { NAME_IGNORE_MS, decideAreaId, decideName } from "./autodetect";
+import { NAME_IGNORE_MS, detectAreaId, detectName } from "./autodetect";
 
 const t = (id: string) => ({ id, text: id, kind: "principal" as const });
 const acts: Act[] = [
@@ -19,42 +19,44 @@ const acts: Act[] = [
 ];
 const index = buildZoneIndex(acts);
 const at = (zoneIndex: number): ZoneHit => ({ actId: "ato1", zoneIndex });
-const notDone = () => false;
 
-describe("decideAreaId", () => {
-	it("ID conhecido troca para a área", () => {
-		expect(decideAreaId(index, {}, "G1_7", at(0), notDone)).toEqual({ action: "switch", hit: at(2) });
+describe("detectAreaId", () => {
+	it("ID conhecido devolve as visitas da área", () => {
+		expect(detectAreaId(index, {}, "G1_7")).toEqual({ action: "enter", candidates: [at(2)] });
+		expect(detectAreaId(index, {}, "G1_town")).toEqual({ action: "enter", candidates: [at(1), at(3)] });
 	});
-	it("ID desconhecido (esconderijo) não troca e pede para aprender", () => {
-		expect(decideAreaId(index, {}, "HideoutFelled", at(1), notDone)).toEqual({ action: "learn", raw: "HideoutFelled" });
+	it("ID aprendido devolve a área ensinada", () => {
+		expect(detectAreaId(index, { G1_99: "cemiterio" }, "G1_99")).toEqual({ action: "enter", candidates: [at(2)] });
 	});
-	it("ID aprendido troca para a área ensinada", () => {
-		expect(decideAreaId(index, { G1_99: "cemiterio" }, "G1_99", at(0), notDone)).toEqual({ action: "switch", hit: at(2) });
+	it("ID desconhecido com cara de campanha pede para aprender", () => {
+		expect(detectAreaId(index, {}, "G1_99")).toEqual({ action: "learn", raw: "G1_99" });
 	});
-	it("cidade revisitada vai para a próxima visita ainda não concluída", () => {
-		const done = (h: ZoneHit) => h.zoneIndex === 1;
-		expect(decideAreaId(index, {}, "G1_town", at(2), done)).toEqual({ action: "switch", hit: at(3) });
+	it("esconderijo nunca é oferecido para aprender", () => {
+		expect(detectAreaId(index, {}, "HideoutFelled")).toEqual({ action: "unknown", raw: "HideoutFelled" });
+		expect(detectAreaId(index, {}, "MapHideoutShoreline_Claimable")).toEqual({
+			action: "unknown",
+			raw: "MapHideoutShoreline_Claimable",
+		});
 	});
-	it("ID conhecido mas só de áreas já feitas para trás → fica parado", () => {
-		const done = () => true;
-		expect(decideAreaId(index, {}, "G1_1", at(3), done)).toEqual({ action: "stay" });
+	it("mapa do endgame não é oferecido para aprender", () => {
+		expect(detectAreaId(index, {}, "MapBluff")).toEqual({ action: "unknown", raw: "MapBluff" });
 	});
 });
 
-describe("decideName", () => {
+describe("detectName", () => {
 	it("ignora o nome logo depois de uma troca por ID", () => {
-		expect(decideName(index, "Cemetery of the Eternals", at(0), notDone, 10_000, 10_000 - NAME_IGNORE_MS + 1)).toEqual({
+		expect(detectName(index, "Cemetery of the Eternals", 10_000, 10_000 - NAME_IGNORE_MS + 1)).toEqual({
 			action: "ignore",
 		});
 	});
-	it("nome conhecido troca quando não houve troca por ID recente", () => {
-		expect(decideName(index, "Cemetery of the Eternals", at(0), notDone, 10_000, 0)).toEqual({ action: "switch", hit: at(2) });
+	it("nome conhecido devolve as visitas quando não houve troca por ID recente", () => {
+		expect(detectName(index, "Cemetery of the Eternals", 10_000, 0)).toEqual({ action: "enter", candidates: [at(2)] });
 	});
-	it("nome em português com ou sem acento troca para a mesma área", () => {
-		expect(decideName(index, "Cemitério dos Eternos", at(0), notDone, 10_000, 0)).toEqual({ action: "switch", hit: at(2) });
-		expect(decideName(index, "CEMITERIO DOS ETERNOS", at(0), notDone, 10_000, 0)).toEqual({ action: "switch", hit: at(2) });
+	it("nome em português com ou sem acento acha a mesma área", () => {
+		expect(detectName(index, "Cemitério dos Eternos", 10_000, 0)).toEqual({ action: "enter", candidates: [at(2)] });
+		expect(detectName(index, "CEMITERIO DOS ETERNOS", 10_000, 0)).toEqual({ action: "enter", candidates: [at(2)] });
 	});
 	it("nome desconhecido não faz nada", () => {
-		expect(decideName(index, "Nome Que Não Existe", at(1), notDone, 10_000, 0)).toEqual({ action: "ignore" });
+		expect(detectName(index, "Nome Que Não Existe", 10_000, 0)).toEqual({ action: "ignore" });
 	});
 });

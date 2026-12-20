@@ -9,15 +9,16 @@ Primeira versão do Guia Campanha PoE2, feita a partir do ExileXP 0.1.2.
 ### Adicionado
 - Guia dos **6 atos do Path of Exile 2 1.0** (sem Interlúdios), todo em português: rota, nível de cada área e dica de caminho.
 - **Todos os opcionais** de cada área com o que dão e a marca **vale / pule**; "?" para o que não foi confirmado por duas fontes.
-- Contador de **bônus permanentes** do ato no cabeçalho.
+- Contador de **bônus permanentes** do ato no cabeçalho. Os bônus que o jogo deixa pular são opcionais "vale" e só contam quando você marca.
 - Detecção da área pelo **ID interno** do `Client.txt`, que funciona em qualquer idioma do jogo; o nome da área fica de reserva.
-- Área desconhecida (esconderijo, área nova): o overlay fica onde está e oferece aprender o ID com um clique.
+- Idas e voltas (pegar waypoint, voltar à cidade no meio da área) levam à visita certa da área e não marcam nada antes da hora; um clique no ponto certo corrige a visita.
+- Área desconhecida da campanha: o overlay fica onde está e oferece aprender o ID com um clique no ponto. Esconderijos e mapas do endgame não mostram aviso.
 - Teste ponta a ponta (`scripts/e2e.mjs`) e validação automática dos dados da campanha.
 
 ### Mudado
 - Caixa menor: 320 px de largura.
 - "Concluir área", "concluir ao sair" e "Até aqui" marcam só o caminho principal; opcionais são marcados um por um.
-- A pasta do jogo escolhida à mão agora é lembrada ao reabrir o app.
+- A pasta do jogo escolhida à mão agora é lembrada ao reabrir o app, e a área atual é lida do log ao abrir mesmo com a pasta achada sozinha.
 - Progresso e opções guardados com o prefixo `guia-poe2-` (não usa os dados do ExileXP).
 
 ### Removido

@@ -3,7 +3,8 @@ import "./App.css";
 import type { ActId } from "./types/campaign";
 import { campaign } from "./data/campanha";
 import { buildZoneIndex, type ZoneHit } from "./lib/zoneResolve";
-import { decideAreaId, decideName } from "./lib/autodetect";
+import { detectAreaId, detectName } from "./lib/autodetect";
+import { enterArea, forgetAutoMarks, initialTracker, placeAt } from "./lib/tracker";
 import { permSummary } from "./lib/permSummary";
 import { isZoneComplete, mainTasks, zoneDisplayName } from "./lib/zoneDisplay";
 import { KEYS, STORAGE_PREFIX, loadJson, progressKey, zoneByActKey } from "./lib/storage";
@@ -187,16 +188,15 @@ function App() {
 
 	// ── Detecção automática ──────────────────────────────────────────────
 	// A inscrição nos eventos do log é feita uma vez só; o estado atual é lido
-	// por refs para não perder eventos a cada re-render.
-	const currentZoneRef = useRef<ZoneHit>({ actId: activeActId, zoneIndex: activeZoneIndex });
+	// por refs para não perder eventos a cada re-render. O rastreador guarda
+	// onde o jogador está de verdade (pode ser outro cartão do que o da tela).
+	const trackerRef = useRef(initialTracker({ actId: start.actId, zoneIndex: start.zoneByAct[start.actId] ?? 0 }));
+	const lastAreaIdRef = useRef("");
 	const completedRef = useRef(completed);
 	const learnedRef = useRef(learnedMap);
 	const autodetectRef = useRef(autodetect);
 	const autocompleteOnLeaveRef = useRef(autocompleteOnLeave);
 	const lastIdSwitchAtRef = useRef(0);
-	useEffect(() => {
-		currentZoneRef.current = { actId: activeActId, zoneIndex: activeZoneIndex };
-	}, [activeActId, activeZoneIndex]);
 	useEffect(() => {
 		completedRef.current = completed;
 	}, [completed]);
@@ -211,64 +211,61 @@ function App() {
 	}, [autocompleteOnLeave]);
 
 	useEffect(() => {
-		const isHitDone = (h: ZoneHit) => {
-			const zone = zoneAt(h);
-			return zone ? isZoneComplete(zone, completedRef.current) : false;
-		};
-
-		// Troca de área vinda do jogo. Antes de sair, marca o caminho principal
-		// da área anterior (se a opção estiver ligada).
-		const goTo = (hit: ZoneHit) => {
-			const current = currentZoneRef.current;
-			const changed = current.actId !== hit.actId || current.zoneIndex !== hit.zoneIndex;
-			if (changed && autocompleteOnLeaveRef.current === "on") {
-				const leaving = zoneAt(current);
-				if (leaving) {
-					setCompleted((c) => {
-						const next = { ...c };
-						for (const task of mainTasks(leaving)) next[task.id] = true;
-						return next;
-					});
-				}
+		// Área do guia detectada: o rastreador escolhe a visita certa e diz o que
+		// marcar ao sair (só indo para a frente) ou desfazer ao voltar.
+		const enter = (candidates: ZoneHit[], label: string, now: number) => {
+			if (autodetectRef.current !== "on") {
+				setLastDetected({ label, at: now });
+				return;
 			}
-			currentZoneRef.current = hit;
-			setActiveActId(hit.actId);
-			setActiveZoneByAct((prev) => ({ ...prev, [hit.actId]: hit.zoneIndex }));
+			const step = enterArea(
+				campaign,
+				trackerRef.current,
+				candidates,
+				completedRef.current,
+				autocompleteOnLeaveRef.current === "on"
+			);
+			trackerRef.current = step.state;
+			if (step.mark.length > 0 || step.unmark.length > 0) {
+				const apply = (c: Record<string, boolean>) => {
+					const next = { ...c };
+					for (const id of step.mark) next[id] = true;
+					for (const id of step.unmark) delete next[id];
+					return next;
+				};
+				completedRef.current = apply(completedRef.current);
+				setCompleted(apply);
+			}
+			const zone = step.target ? zoneAt(step.target) : undefined;
+			setLastDetected({ label: zone ? `${zoneDisplayName(zone)} (${label})` : label, at: now });
+			if (step.target) {
+				const { actId, zoneIndex: index } = step.target;
+				setActiveActId(actId);
+				setActiveZoneByAct((prev) => ({ ...prev, [actId]: index }));
+			}
 		};
 
 		const unsubArea = window.overlay?.onAreaId((raw) => {
 			const now = Date.now();
-			const decision = decideAreaId(zoneIndex, learnedRef.current, raw, currentZoneRef.current, isHitDone);
-			if (decision.action === "learn") {
+			lastAreaIdRef.current = raw;
+			const detection = detectAreaId(zoneIndex, learnedRef.current, raw);
+			if (detection.action === "learn" || detection.action === "unknown") {
 				setLastDetected({ label: raw, at: now, unknown: true });
-				setPendingUnmapped({ raw, at: now });
+				if (detection.action === "learn") setPendingUnmapped({ raw, at: now });
 				return;
 			}
+			if (detection.action !== "enter") return;
 			lastIdSwitchAtRef.current = now;
 			setPendingUnmapped(null);
-			if (decision.action === "switch") {
-				const zone = zoneAt(decision.hit);
-				setLastDetected({ label: zone ? `${zoneDisplayName(zone)} (${raw})` : raw, at: now });
-				if (autodetectRef.current === "on") goTo(decision.hit);
-			} else {
-				setLastDetected({ label: raw, at: now });
-			}
+			enter(detection.candidates, raw, now);
 		});
 
 		const unsubName = window.overlay?.onZoneEntered((name) => {
 			const now = Date.now();
-			const decision = decideName(
-				zoneIndex,
-				name,
-				currentZoneRef.current,
-				isHitDone,
-				now,
-				lastIdSwitchAtRef.current
-			);
-			if (decision.action === "ignore" || decision.action === "learn") return;
+			const detection = detectName(zoneIndex, name, now, lastIdSwitchAtRef.current);
+			if (detection.action !== "enter") return;
 			setPendingUnmapped(null);
-			setLastDetected({ label: name, at: now });
-			if (decision.action === "switch" && autodetectRef.current === "on") goTo(decision.hit);
+			enter(detection.candidates, name, now);
 		});
 
 		return () => {
@@ -277,10 +274,12 @@ function App() {
 		};
 	}, []);
 
-	// Pasta do jogo escolhida antes: avisa o processo principal ao abrir
-	// (depois da inscrição acima, para não perder a leitura inicial do log).
+	// Ao abrir: passa a pasta do jogo ao processo principal (depois da
+	// inscrição acima, para não perder a leitura inicial do log).
 	useEffect(() => {
-		if (clientLogPath) window.overlay?.setClientLogPath(clientLogPath);
+		// Sempre avisa, mesmo sem pasta salva: o processo principal relê o fim do
+		// log e manda a área atual agora que a tela já está ouvindo.
+		window.overlay?.setClientLogPath(clientLogPath || null);
 		window.overlay?.setFocusTracking(focusTracking === "on");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
@@ -300,26 +299,44 @@ function App() {
 	}, []);
 
 	// ── Ações ────────────────────────────────────────────────────────────
+	// Tarefa mexida à mão: a detecção não desfaz mais.
+	const forgetAuto = (ids: string[]) => {
+		trackerRef.current = forgetAutoMarks(trackerRef.current, ids);
+	};
+
 	const toggleTask = (id: string) => {
+		forgetAuto([id]);
 		setCompleted((c) => ({ ...c, [id]: !c[id] }));
 	};
 
 	const setZoneIndex = (index: number) => {
-		if (!activeAct.zones.length) return;
+		if (!activeAct.zones.length) return -1;
 		const next = Math.max(0, Math.min(index, activeAct.zones.length - 1));
 		setActiveZoneByAct((c) => ({ ...c, [activeAct.id]: next }));
+		return next;
+	};
 
-		// Aprendizado: ID desconhecido recente + clique numa área = ID dessa área.
+	// Clique num ponto da barra: além de mostrar a área, é o jogador dizendo
+	// onde está. Ensina um ID desconhecido recente ou corrige a visita da área
+	// atual (Anterior/Próxima só folheiam o guia e não fazem nada disso).
+	const selectZone = (index: number) => {
+		const next = setZoneIndex(index);
+		const zone = activeAct.zones[next];
+		if (!zone) return;
+		const hit = { actId: activeAct.id, zoneIndex: next };
 		if (pendingUnmapped && Date.now() - pendingUnmapped.at <= LEARN_WINDOW_MS) {
-			const zone = activeAct.zones[next];
-			if (zone) setLearnedMap((m) => ({ ...m, [pendingUnmapped.raw]: zone.id }));
+			setLearnedMap((m) => ({ ...m, [pendingUnmapped.raw]: zone.id }));
 			setPendingUnmapped(null);
+			trackerRef.current = placeAt(trackerRef.current, hit);
+		} else if (lastAreaIdRef.current && zone.areaIds.includes(lastAreaIdRef.current)) {
+			trackerRef.current = placeAt(trackerRef.current, hit);
 		}
 	};
 
 	const markZoneDone = () => {
 		if (!activeZone) return;
 		const wasDone = isZoneDone;
+		forgetAuto(mainTasks(activeZone).map((t) => t.id));
 		setCompleted((c) => {
 			const next = { ...c };
 			for (const task of mainTasks(activeZone)) next[task.id] = !wasDone;
@@ -339,6 +356,7 @@ function App() {
 	const switchCharacter = (name: string) => {
 		const nextCompleted = loadProgress(name);
 		const next = startPosition(name, nextCompleted);
+		trackerRef.current = initialTracker({ actId: next.actId, zoneIndex: next.zoneByAct[next.actId] ?? 0 });
 		setActiveCharacter(name);
 		setCompleted(nextCompleted);
 		setActiveActId(next.actId);
@@ -383,15 +401,18 @@ function App() {
 
 	// Marca o caminho principal de todas as áreas antes da atual.
 	const catchUpToHere = () => {
+		const ids: string[] = [];
+		for (const act of campaign) {
+			const last = act.id === activeActId ? activeZoneIndex : act.zones.length;
+			for (let i = 0; i < last; i++) {
+				for (const task of mainTasks(act.zones[i])) ids.push(task.id);
+			}
+			if (act.id === activeActId) break;
+		}
+		forgetAuto(ids);
 		setCompleted((c) => {
 			const next = { ...c };
-			for (const act of campaign) {
-				const last = act.id === activeActId ? activeZoneIndex : act.zones.length;
-				for (let i = 0; i < last; i++) {
-					for (const task of mainTasks(act.zones[i])) next[task.id] = true;
-				}
-				if (act.id === activeActId) break;
-			}
+			for (const id of ids) next[id] = true;
 			return next;
 		});
 	};
@@ -399,6 +420,7 @@ function App() {
 	const handleResetCharacter = () => {
 		localStorage.removeItem(progressKey(activeCharacter));
 		localStorage.removeItem(zoneByActKey(activeCharacter));
+		trackerRef.current = initialTracker({ actId: campaign[0].id, zoneIndex: 0 });
 		setCompleted({});
 		setActiveActId(campaign[0].id);
 		setActiveZoneByAct({});
@@ -472,7 +494,11 @@ function App() {
 					activeCharacter={activeCharacter}
 					onCharacterChange={handleCharacterChange}
 					onDeleteCharacter={handleDeleteCharacter}
-					onAutodetectChange={setAutodetect}
+					onAutodetectChange={(next) => {
+						// Religar a detecção parte do cartão que está na tela.
+						if (next === "on") trackerRef.current = initialTracker({ actId: activeActId, zoneIndex: activeZoneIndex });
+						setAutodetect(next);
+					}}
 					onAutocompleteOnLeaveChange={setAutocompleteOnLeave}
 					onClientLogPathChange={handleClientLogPathChange}
 					onFocusTrackingChange={handleFocusTrackingChange}
@@ -491,10 +517,11 @@ function App() {
 				<>
 					<ActTabs acts={campaign} activeActId={activeActId} onSelectAct={setActiveActId} />
 					<ProgressStrip
+						key={activeAct.id}
 						zones={activeAct.zones}
 						activeZoneIndex={activeZoneIndex}
 						completed={completed}
-						onZoneSelect={setZoneIndex}
+						onZoneSelect={selectZone}
 					/>
 					<main className="guideMain">
 						{activeZone && (

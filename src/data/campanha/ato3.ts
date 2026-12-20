@@ -42,8 +42,8 @@ const ato3: Act = {
 			level: "34",
 			waypoint: true,
 			tasks: [
-				boss("a3-jungle-silverfist", "Mate {boss:Mighty Silverfist}", {
-					rewards: [perm("+2 pontos de passiva")],
+				opcional("a3-jungle-silverfist", "Mate {boss:Mighty Silverfist}", "vale", [perm("+2 pontos de passiva")], {
+					boss: true,
 					note: "Desvie do pisão para o LADO, não para trás.",
 				}),
 				principal("a3-jungle-crypts", "Pegue o WP e entre em {loc:The Venom Crypts}"),
@@ -63,8 +63,7 @@ const ato3: Act = {
 			],
 		},
 		zigurate("2", [
-			principal("a3-zig-2-servi", "Entregue o {item:Orok Poison} à {npc:Servi}", {
-				rewards: [perm("Escolha permanente"), item("Artificer's Orb")],
+			opcional("a3-zig-2-servi", "Entregue o {item:Orok Poison} à {npc:Servi}", "vale", [perm("Escolha permanente"), item("Artificer's Orb")], {
 				note: "Não dá para trocar depois. +25% limiar de atordoamento é o mais usado.",
 			}),
 			principal("a3-zig-2-barrens", "Vá para {loc:Infested Barrens} pela {loc:Jungle Ruins}"),
@@ -103,8 +102,8 @@ const ato3: Act = {
 			waypoint: true,
 			tasks: [
 				principal("a3-trial-ultimatum", "Use o {item:Inscribed Ultimatum} na entrada"),
-				boss("a3-trial-completo", "Complete o trial", {
-					rewards: [perm("2ª Ascensão")],
+				opcional("a3-trial-completo", "Complete o trial", "vale", [perm("2ª Ascensão")], {
+					boss: true,
 					note: "Evite runas de raio se a sua res. a raio estiver baixa.",
 				}),
 			],
@@ -119,8 +118,8 @@ const ato3: Act = {
 			tasks: [
 				principal("a3-machinarium-alva", "Invoque a {npc:Alva}; use a {item:Small Soul Core} no altar"),
 				principal("a3-machinarium-cores", "Pegue as outras {item:Small Soul Cores} (4 no total)"),
-				boss("a3-machinarium-blackjaw", "Porta do Blackjaw: mate {boss:Blackjaw, the Remnant}", {
-					rewards: [perm("+10% res. a fogo")],
+				opcional("a3-machinarium-blackjaw", "Porta do Blackjaw: mate {boss:Blackjaw, the Remnant}", "vale", [perm("+10% res. a fogo")], {
+					boss: true,
 					note: "Use a Flame Core depois da luta.",
 				}),
 				principal("a3-machinarium-sanctum", "Abra outra porta: {loc:Jiquani's Sanctum}"),
@@ -173,8 +172,8 @@ const ato3: Act = {
 			waypoint: true,
 			route: "A arena do boss fica sempre no alto à direita.",
 			tasks: [
-				boss("a3-azak-ignagduk", "Mate {boss:Ignagduk, the Bog Witch}; use o {item:Gemrot Skull}", {
-					rewards: [perm("+30 Espírito"), gema("Gema bruta de Espírito nv. 10")],
+				opcional("a3-azak-ignagduk", "Mate {boss:Ignagduk, the Bog Witch}; use o {item:Gemrot Skull}", "vale", [perm("+30 Espírito"), gema("Gema bruta de Espírito nv. 10")], {
+					boss: true,
 				}),
 				principal("a3-azak-lanca", "Leve a lança da Ignagduk à {npc:Servi}", { rewards: [item("Charm à escolha")] }),
 				principal("a3-azak-volta", "Volte à cidade"),
@@ -272,9 +271,12 @@ const ato3: Act = {
 			waypoint: true,
 			route: "O canto do pregoeiro aponta o caminho.",
 			tasks: [
-				principal("a3-aggorat-altar", "Ponha o {item:Sacrificial Heart} no altar (alto à direita)", {
-					rewards: [perm("+2 pontos de passiva")],
-				}),
+				opcional(
+					"a3-aggorat-altar",
+					"Ponha o {item:Sacrificial Heart} no altar (alto à direita)",
+					"vale",
+					[perm("+2 pontos de passiva")]
+				),
 				principal("a3-aggorat-chambers", "Entre em {loc:The Black Chambers} (alto à esquerda)"),
 			],
 		},

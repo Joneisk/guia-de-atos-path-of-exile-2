@@ -14,8 +14,9 @@ export default function ProgressStrip({ zones, activeZoneIndex, completed, onZon
 
 	if (zones.length === 0) return null;
 
-	const labelText =
-		hoveredIndex !== null ? zoneDisplayName(zones[hoveredIndex]) : `${activeZoneIndex + 1} / ${zones.length}`;
+	// O ponto sob o mouse pode sumir (troca de ato pelo log): aí volta ao contador.
+	const hovered = hoveredIndex !== null ? zones[hoveredIndex] : undefined;
+	const labelText = hovered ? zoneDisplayName(hovered) : `${activeZoneIndex + 1} / ${zones.length}`;
 
 	return (
 		<div className="progressStrip">
@@ -42,7 +43,7 @@ export default function ProgressStrip({ zones, activeZoneIndex, completed, onZon
 					);
 				})}
 			</div>
-			<span className={`progressLabel ${hoveredIndex !== null ? "progressLabel--zone" : ""}`}>{labelText}</span>
+			<span className={`progressLabel ${hovered ? "progressLabel--zone" : ""}`}>{labelText}</span>
 		</div>
 	);
 }

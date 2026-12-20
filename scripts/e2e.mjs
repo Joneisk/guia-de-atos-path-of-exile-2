@@ -49,6 +49,11 @@ const app = await _electron.launch({
 	env: { ...process.env, NODE_ENV: "production", XDG_CONFIG_HOME: path.join(tmp, "config") },
 });
 
+// Saída do processo principal: mostra quando a leitura do log recomeça.
+const mainOut = [];
+app.process().stdout.on("data", (d) => mainOut.push(String(d)));
+const tailRestarts = () => mainOut.join("").split("[clientLogTail] no path").length - 1;
+
 try {
 	const page = await app.firstWindow();
 	await page.waitForLoadState("domcontentloaded");
@@ -96,9 +101,15 @@ try {
 	await sleep(2_500);
 	check((await title.textContent())?.trim() === "Clearfell", "nome desconhecido não troca a área");
 
-	// 4) ID desconhecido (esconderijo) → fica onde está e oferece aprender.
+	// 4) Esconderijo → fica onde está, sem aviso (esconderijo nunca vira área do guia).
 	appendLog('Generating level 1 area "HideoutFelled" with seed 2');
+	await sleep(2_500);
 	const banner = page.getByTestId("learn-banner");
+	check(!(await banner.isVisible()), "esconderijo não mostra aviso de área desconhecida");
+	check((await title.textContent())?.trim() === "Clearfell", "esconderijo não troca a área");
+
+	// 4b) ID desconhecido da campanha → fica onde está e oferece aprender.
+	appendLog('Generating level 1 area "G9_99" with seed 3');
 	try {
 		await banner.waitFor({ timeout: 5_000 });
 		check(true, "aviso de área desconhecida aparece");
@@ -106,6 +117,15 @@ try {
 		check(false, "aviso de área desconhecida aparece");
 	}
 	check((await title.textContent())?.trim() === "Clearfell", "ID desconhecido não troca a área");
+
+	// Anterior/Próxima só folheiam o guia: não ensinam o ID.
+	await page.getByTestId("zone-next").click();
+	await sleep(300);
+	check(await banner.isVisible(), "Próxima não ensina a área desconhecida");
+	await page.getByTestId("zone-prev").click();
+	await sleep(300);
+	// Fecha o aviso antes de navegar (clicar num ponto com o aviso aberto ensina o ID).
+	if (await banner.isVisible()) await page.getByTestId("learn-banner-close").click();
 
 	// 5) Largura da janela.
 	const [width] = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getSize());
@@ -118,9 +138,6 @@ try {
 	}
 
 	await page.screenshot({ path: path.join(outDir, "e2e-ato1.png") });
-
-	// Fecha o aviso antes de navegar (clicar numa área com o aviso aberto ensina o ID).
-	if (await banner.isVisible()) await page.getByTestId("learn-banner-close").click();
 
 	// 7) Passa por todas as áreas: nada pode sair da caixa; acha a que tem mais opcionais.
 	let best = { act: "", dot: 0, count: -1, name: "" };
@@ -162,6 +179,32 @@ try {
 	await page.getByTestId("zone-dot").nth(best.dot).click();
 	await sleep(300);
 	await page.screenshot({ path: path.join(outDir, "e2e-maior-zona.png"), fullPage: true });
+
+	// 8) Mouse parado sobre um ponto que não existe no ato seguinte: o overlay não pode quebrar.
+	await page.getByTestId("act-tab-ato3").click();
+	const dots3 = page.getByTestId("zone-dot");
+	await dots3.nth((await dots3.count()) - 1).hover();
+	appendLog('Generating level 1 area "G4_town" with seed 4');
+	try {
+		await page.waitForFunction(
+			() => /Kingsmarch/.test(document.querySelector('[data-testid="zone-title"]')?.textContent ?? ""),
+			null,
+			{ timeout: 5_000 }
+		);
+		check(true, "mouse sobre um ponto e troca de ato pelo log: overlay continua de pé");
+	} catch {
+		check(false, "mouse sobre um ponto e troca de ato pelo log: overlay continua de pé");
+	}
+	await page.mouse.move(0, 0);
+
+	// 9) Sem pasta salva (achada sozinha), o app ainda pede a releitura do log ao abrir.
+	const restartsBefore = tailRestarts();
+	await page.evaluate(() => localStorage.removeItem("guia-poe2-client-log-path"));
+	await page.reload();
+	await page.waitForLoadState("domcontentloaded");
+	await title.waitFor({ timeout: 10_000 });
+	await sleep(1_500);
+	check(tailRestarts() > restartsBefore, "sem pasta salva, a leitura do log recomeça ao abrir");
 } finally {
 	await app.close();
 	fs.rmSync(tmp, { recursive: true, force: true });
