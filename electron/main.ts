@@ -8,7 +8,7 @@ import { createFocusWatcher } from "./focusWatcher.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Single-instance lock — refuse to spawn a second ExileXP process. If the
+// Single-instance lock — refuse to spawn a second overlay process. If the
 // user double-clicks the .exe again while one is already running, surface
 // the existing window instead of starting a second copy.
 const gotLock = app.requestSingleInstanceLock();
@@ -313,7 +313,7 @@ app.whenReady().then(() => {
 			}
 			sceneHidden = false;
 			// Don't force-show here — focusWatcher's next tick will pick this
-			// up and only show if PoE2 / ExileXP is the foreground window.
+			// up and only show if PoE2 / the overlay is the foreground window.
 		},
 	});
 	logTail.start();

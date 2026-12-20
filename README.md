@@ -1,120 +1,98 @@
-# ExileXP
+# Guia Campanha PoE2
 
-A Path of Exile 2 leveling overlay for players who want to **optimize their league start campaign run but don't yet know every skip and shortcut by heart**.
+Overlay pequeno, em português, que mostra **a rota rápida dos 6 atos do Path of Exile 2 (versão 1.0)** e, em cada área, **todos os opcionais e o que eles dão**, com uma marca **vale** ou **pule**.
 
-Primarily a tailored **League Starter Monk** experience, heavily inspired by [**FGKorbyn21's monk leveling guide**](https://mobalytics.gg/poe-2/profile/fgkorbyn21/builds/0-5-league-start-monk-leveling-guide) (Mobalytics) and his [YouTube channel](https://www.youtube.com/@FGKorbyn21). The Standard profile is derived from [Domistae's poe2-leveling](https://domistae.github.io/poe2-leveling/) as a class-agnostic baseline.
-
-If you main something other than Monk, **fork this repo and adapt** the profile data to your Mobalytics page / class of choice — the profile system was built specifically so a new class can be a single file under `src/data/profiles/`. PRs welcome.
+Ele fica por cima do jogo numa caixa de 320 px, troca de área sozinho conforme você anda pelo mapa e conta quantos **bônus permanentes** (vida, resistência, espírito, pontos de passiva…) do ato você já pegou.
 
 <table align="center">
   <tr>
-    <td align="center"><img src="docs/images/hero.png" alt="ExileXP overlay during Act 1" width="380"></td>
-    <td align="center"><img src="docs/images/gems-overlay.png" alt="Skill Gems panel overlaid in-game" width="380"></td>
+    <td align="center"><img src="docs/images/overlay-ato1.png" alt="Overlay no Ato 1" width="320"></td>
+    <td align="center"><img src="docs/images/overlay-opcionais.png" alt="Área com vários opcionais" width="320"></td>
+  </tr>
+  <tr>
+    <td>Ato 1: caminho principal, recompensa dourada = bônus permanente.</td>
+    <td>Área com vários opcionais: <b>vale</b> em verde, <b>pule</b> em cinza, "?" = não confirmado.</td>
   </tr>
 </table>
 
-## Screenshots
+## Como usar
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/overlay-zone.png" alt="Zone view"></td>
-    <td width="50%"><img src="docs/images/overlay-gems.png" alt="Skill Gems panel"></td>
-  </tr>
-  <tr>
-    <td>Monk profile, Act 2 — tasks for the current zone with target level and league rewards.</td>
-    <td>Per-act Skill Gems panel: skill + support gems with mapping / bossing notes.</td>
-  </tr>
-</table>
+1. Baixe `GuiaCampanhaPoE2-1.0.0-portable.exe` e dê dois cliques. Não tem instalação: as opções ficam em `%APPDATA%\Guia Campanha PoE2\`.
+2. **Aviso do Windows:** o .exe não tem assinatura digital, então na primeira vez aparece "O Windows protegeu o computador". Clique em **Mais informações → Executar assim mesmo**.
+3. O app procura o jogo sozinho nas pastas comuns da Steam e da GGG (discos C a H). Se não achar, abra **⚙ Configurações → Pasta do Path of Exile 2 → Procurar…** e escolha a pasta onde o jogo está instalado (a que tem a pasta `logs`).
+4. Jogue. A cada área nova o overlay pula para ela.
 
-## Features
+### Atalhos
 
-- **Class profiles** — Standard (generic) and Monk (Invoker / quarterstaff). Profiles are full rulesets — they don't stack with each other.
-- **Curated leveling guide** for Acts 1–4, updated for the 0.5 patch (Verisium Runeforging, Fate of the Vaal, pressure pads, Dreadnought rework, etc.).
-- **Per-act Skill Gems panel** (Monk) — skill + support gem layouts with mapping / bossing / level-up priority notes.
-- **Zone autodetect** — tails `logs/Client.txt` and switches zones automatically as you play. 60+ internal area IDs ship pre-mapped; anything new is learned at runtime from a single manual click.
-- **Click-through toggle** — let your clicks pass through to the game, with the toggle button itself always clickable.
-- **Focus-aware visibility** — hides the overlay when Path of Exile 2 isn't the foreground app.
-- **Per-profile progress**, base64 import/export, per-profile and global reset, "Catch up to current zone" bulk-mark.
-- **Always-on-top** transparent overlay that resizes itself to fit its content.
-
-## System requirements
-
-- Windows 10 or 11 (x64)
-- Path of Exile 2 (Steam or standalone)
-
-## Install
-
-1. Download the latest `ExileXP-<version>-portable.exe` from the [Releases](https://github.com/andreins/ExileXP/releases) page.
-2. Double-click to run. **No install — no uninstaller — no registry footprint.** Settings live in `%APPDATA%/ExileXP/`.
-
-> **Every release is built from CI.** The GitHub Actions run linked from each release page proves the .exe was built from the tagged commit, not someone's laptop. The release notes include the SHA-256 — you can verify locally with `Get-FileHash`.
-
-> **First-run SmartScreen warning:** the .exe is not code-signed (paid certs cost $90+/yr — skipped to keep the project free). Windows will show "Windows protected your PC" on first launch. Click **More info → Run anyway**.
-
-## Keyboard shortcuts
-
-| Key | Action |
+| Tecla | O que faz |
 |---|---|
-| `Ctrl + Shift + X` | Toggle click-through (overlay still visible, mouse passes through) |
-| `Ctrl + Shift + H` | Show / hide the overlay (sticky — focus-tracking won't override) |
+| `Ctrl + Shift + X` | Clique atravessa: o mouse passa pelo overlay e clica no jogo |
+| `Ctrl + Shift + H` | Esconde / mostra o overlay |
 
-The on-screen ◎/⊘ button toggles click-through too — and it stays clickable even when click-through is on (hover it while click-through is enabled to temporarily wake the cursor).
+O botão ◎/⊘ no canto também liga e desliga o "clique atravessa", e continua clicável mesmo com ele ligado.
 
-## Profiles
+### Na tela
 
-- **Standard** — generic campaign guide derived from [Domistae's poe2-leveling](https://domistae.github.io/poe2-leveling/).
-- **Monk** — Invoker / Bell quarterstaff. Curated tasks per zone, a Skill Gems panel per act (Acts 1–4 + Interludes), and class-specific notes (Frost Bomb timing, Siphoning Strike → Falling Thunder combos, Hollow Focus / Tempest Bell guidance, etc.). Built from [FGKorbyn21's monk leveling guide](https://mobalytics.gg/poe-2/profile/fgkorbyn21/builds/0-5-league-start-monk-leveling-guide) with permission-spirit attribution.
+- **Abas Ato 1…6** e a **faixa de pontos**: cada ponto é uma área do ato. Clique para ver outra área.
+- **Cartão da área**: nível da área, dica de caminho, tarefas do caminho principal e, abaixo de **Opcionais**, cada opcional com:
+  - **VALE** (verde) ou **PULE** (cinza): se compensa o tempo para quem quer terminar rápido;
+  - o que ele dá. Bônus permanente aparece em **dourado**, gema em azul e item em laranja;
+  - **?**: informação que ainda não foi confirmada por duas fontes.
+- **Concluir área** marca o caminho principal. Os opcionais você marca um por um, e assim o contador de bônus permanentes mostra só o que você pegou de verdade.
+- **Até aqui** marca o caminho principal de todas as áreas anteriores (para quem começou a usar no meio da campanha).
+- Em **Configurações**: personagens (cada um com o próprio progresso), detectar área automaticamente, esconder quando o jogo não estiver em foco, exportar/importar progresso e as áreas aprendidas.
 
-Switch profiles in **Settings** (the gear icon, top-right). Each profile has independent progress.
+### Área desconhecida
 
-## Zone autodetect
+Se o jogo entrar numa área que o guia não conhece (esconderijo, por exemplo), o overlay **fica onde está** e mostra um aviso. Se for uma área da campanha, clique nela na faixa de pontos em até 60 s e o app aprende. Na próxima vez ele já vai sozinho. Se for esconderijo, é só fechar o aviso.
 
-In Settings → **Path of Exile 2 folder**, click **Browse…** and pick your PoE2 install folder (the one that contains `logs/`). ExileXP looks up `Client.txt` from there and tails it for `You have entered <zone>` / `Generating level area "..."` events. The overlay switches to the matching zone card automatically.
+## Sem risco de ban
 
-Default install locations (Steam + standalone, drives C–H) are auto-detected on first launch — most users don't need to touch this.
+O app **só lê o arquivo de texto `logs/Client.txt`** que o próprio jogo escreve. Ele:
 
-Toggle **Autodetect zone** off if you'd rather drive zones manually with the **Next / Prev** buttons.
+- não lê nem altera a memória do jogo;
+- não envia teclas nem cliques para o jogo;
+- não automatiza nada.
 
-## Forking / adapting for other classes
+É a mesma técnica dos overlays de leveling usados há anos no Path of Exile. A área é achada pelo **ID interno** que aparece no log (`Generating level 1 area "G1_1"`), então funciona com o jogo em **qualquer idioma**, inclusive português.
 
-The profile system was built so adding a new class is small:
+## De onde vêm os dados
 
-1. Drop a new file under `src/data/profiles/<class>.ts` exporting a `ProfileContent` (curated zone tasks/notes per zone — override only what differs from Standard).
-2. Drop a `<class>-gems.ts` exporting `ProfileGems` (skill gem layouts per act).
-3. Add an entry to `src/data/profiles/index.ts`.
-4. Add the profile id to `ProfileId` in `src/types/guide.ts`.
+- **Rota, passos, opcionais e recompensas:** guia [poe2-leveling](https://github.com/domistae/poe2-leveling) de Domistae (licença MIT), atualizado para a 1.0 em 19/12/2026.
+- **IDs internos, nomes e níveis das áreas:** dados do jogo 1.0.0.5.3 extraídos pelo [RePoE](https://github.com/repoe-fork/poe2).
+- **Conferência:** dados do ExileXP (Atos 1–4) e resumos de guias da comunidade (Atos 5–6).
+- Os nomes das áreas aparecem em inglês porque nenhuma fonte acessível tinha os nomes oficiais em português. A detecção usa o ID, então isso não atrapalha.
+- **"?" (não confirmado):** o item tem menos de duas fontes concordando. Os Atos 5 e 6 são os mais novos e têm mais itens assim; o próprio Domistae marca esses atos como "primeira versão".
+- **Vale / pule:** "vale" quando o opcional dá bônus permanente ou é necessário para a ascensão; "pule" no resto (loot, gema, item), pensando em terminar o mais rápido possível.
 
-That's it. Build, share, link your Mobalytics / community guide of choice in the Credits section.
+As anotações de cada ato, com as fontes e as divergências, estão em [`docs/pesquisa/`](docs/pesquisa/).
 
-## Development
+## Para desenvolver
 
 ```bash
 npm install
-npm run dev        # Vite renderer + Electron main, hot reload
+npm run dev        # interface (Vite) + Electron com recarga
+npm test           # testes de unidade (Vitest)
+npm run lint       # ESLint
+npm run build      # checa tipos e gera dist/ e dist-electron/
+npm run dist       # gera release/GuiaCampanhaPoE2-<versão>-portable.exe
 ```
 
-Building from source:
+Teste ponta a ponta (abre o app de verdade com um `Client.txt` falso):
 
 ```bash
-npm run build      # Type-check + Vite production build + Electron main TS
-npm run dist       # Produce release/ExileXP-<version>-portable.exe
+npm run build && xvfb-run -a -s "-screen 0 1280x1024x24" node scripts/e2e.mjs
 ```
 
-## Potential directions
+Os dados da campanha ficam em `src/data/campanha/ato1.ts` … `ato6.ts`, e um teste (`campanha.test.ts`) valida o formato de tudo.
 
-Not promises — directions the project *could* go if it gains traction. Mostly contributor bait:
+## Créditos
 
-- **In-app spell planner** — pick your skills + supports per act and have them render in the Gems panel instead of relying on a static curated list. Per-character, persisted alongside progress.
-- **Auto-import from Mobalytics / community guides** — pull gem recommendations and zone notes automatically. Caveat: guide formats vary wildly across creators, so this would realistically be a best-effort import that you then hand-edit.
-- **Built-in guide editor** — UI to author / tweak the leveling guide for a class with export so you can share it as a JSON file or PR it back upstream.
+- **[ExileXP](https://github.com/andreins/ExileXP)**, de andreins (licença MIT): este app é feito a partir dele (janela por cima do jogo, clique atravessa, leitura do `Client.txt`).
+- **[Domistae / poe2-leveling](https://github.com/domistae/poe2-leveling)** (licença MIT): rota e opcionais dos 6 atos.
+- **[RePoE](https://github.com/repoe-fork/poe2)**: dados do jogo (IDs, nomes, níveis e chefes das áreas).
+- **Grinding Gear Games**: Path of Exile 2. Este projeto não é afiliado à GGG.
 
-## Credits
+## Licença
 
-- **[FGKorbyn21](https://www.youtube.com/@FGKorbyn21)** — the [Monk leveling guide](https://mobalytics.gg/poe-2/profile/fgkorbyn21/builds/0-5-league-start-monk-leveling-guide) on Mobalytics this project's Monk profile is heavily based on. All the route/gem decisions for Monk trace back to his work.
-- **[Domistae / poe2-leveling](https://github.com/domistae/poe2-leveling)** — the class-agnostic Standard profile is modeled on this open-source guide (MIT-licensed).
-- **[poe2db.tw](https://poe2db.tw/)** — used to map PoE2 internal area IDs to display names for the zone-autodetect feature.
-- **Grinding Gear Games** — Path of Exile 2.
-
-## License
-
-[MIT](LICENSE) © 2026 andreins
+[MIT](LICENSE). © 2026 andreins (ExileXP) e colaboradores do Guia Campanha PoE2.

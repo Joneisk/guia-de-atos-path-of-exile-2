@@ -1,17 +1,12 @@
 {
-  "name": "exilexp",
-  "productName": "ExileXP",
-  "version": "0.1.2",
-  "description": "Path of Exile 2 leveling overlay — class profiles, skill gem guide, Client.txt zone autodetect.",
+  "name": "guia-campanha-poe2",
+  "productName": "Guia Campanha PoE2",
+  "version": "1.0.0",
+  "description": "Overlay em português com a rota rápida dos 6 atos do Path of Exile 2 (1.0) e os opcionais de cada área.",
   "author": {
     "name": "andreins"
   },
   "license": "MIT",
-  "homepage": "https://github.com/andreins/ExileXP",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/andreins/ExileXP.git"
-  },
   "private": false,
   "type": "module",
   "main": "dist-electron/main.js",
@@ -24,7 +19,9 @@
     "preview": "vite preview",
     "dist": "npm run build && electron-builder --win portable --publish=never",
     "dist:dir": "npm run build && electron-builder --win portable --dir",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "eslint .",
+    "e2e": "node scripts/e2e.mjs"
   },
   "dependencies": {
     "react": "^19.2.6",
@@ -57,8 +54,8 @@
     "wait-on": "^9.0.10"
   },
   "build": {
-    "appId": "com.exilexp.overlay",
-    "productName": "ExileXP",
+    "appId": "br.guia.campanha.poe2",
+    "productName": "Guia Campanha PoE2",
     "asar": true,
     "files": [
       "dist/**/*",
@@ -85,10 +82,11 @@
         }
       ],
       "icon": "build/icon.ico",
-      "artifactName": "ExileXP-${version}-portable.exe"
+      "artifactName": "GuiaCampanhaPoE2-${version}-portable.exe",
+      "signAndEditExecutable": false
     },
     "portable": {
-      "artifactName": "ExileXP-${version}-portable.exe"
+      "artifactName": "GuiaCampanhaPoE2-${version}-portable.exe"
     }
   }
 }

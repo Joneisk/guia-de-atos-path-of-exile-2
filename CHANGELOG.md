@@ -1,8 +1,32 @@
 # Changelog
 
-All notable changes to ExileXP are documented in this file.
+Mudanças do Guia Campanha PoE2. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [1.0.0] — 2026-12-20
+
+Primeira versão do Guia Campanha PoE2, feita a partir do ExileXP 0.1.2.
+
+### Adicionado
+- Guia dos **6 atos do Path of Exile 2 1.0** (sem Interlúdios), todo em português: rota, nível de cada área e dica de caminho.
+- **Todos os opcionais** de cada área com o que dão e a marca **vale / pule**; "?" para o que não foi confirmado por duas fontes.
+- Contador de **bônus permanentes** do ato no cabeçalho.
+- Detecção da área pelo **ID interno** do `Client.txt`, que funciona em qualquer idioma do jogo; o nome da área fica de reserva.
+- Área desconhecida (esconderijo, área nova): o overlay fica onde está e oferece aprender o ID com um clique.
+- Teste ponta a ponta (`scripts/e2e.mjs`) e validação automática dos dados da campanha.
+
+### Mudado
+- Caixa menor: 320 px de largura.
+- "Concluir área", "concluir ao sair" e "Até aqui" marcam só o caminho principal; opcionais são marcados um por um.
+- A pasta do jogo escolhida à mão agora é lembrada ao reabrir o app.
+- Progresso e opções guardados com o prefixo `guia-poe2-` (não usa os dados do ExileXP).
+
+### Removido
+- Perfis de classe (Padrão / Monk), painel de gemas e regex de loja do ExileXP.
+- Tabela fixa de IDs de área da 0.5.
+
+---
+
+Histórico do ExileXP (projeto original, em inglês):
 
 ## [0.1.0] — 2026-05-27
 

@@ -2,6 +2,7 @@
 //
 // Uso (Linux, sem tela):
 //   npm run build && xvfb-run -a -s "-screen 0 1280x1024x24" node scripts/e2e.mjs
+// Com E2E_SCALE=2 as imagens saem em alta resolução.
 //
 // Abre o app de verdade com um Client.txt falso, escreve linhas de log nele
 // e confere o que o overlay mostra. As imagens vão para e2e-out/.
@@ -41,7 +42,8 @@ function check(ok, msg) {
 const app = await _electron.launch({
 	// O Playwright fica fora do projeto; o Electron é o do projeto.
 	executablePath: require("electron"),
-	args: ["."],
+	// E2E_SCALE=2 tira as imagens em alta resolução (a lógica do teste não muda).
+	args: process.env.E2E_SCALE ? [`--force-device-scale-factor=${process.env.E2E_SCALE}`, "."] : ["."],
 	cwd: root,
 	// Pasta de dados própria: não mistura com nada que já exista na máquina.
 	env: { ...process.env, NODE_ENV: "production", XDG_CONFIG_HOME: path.join(tmp, "config") },

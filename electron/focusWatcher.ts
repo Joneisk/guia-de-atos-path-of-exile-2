@@ -1,14 +1,9 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { BrowserWindow } from "electron";
+import { selfNamesFor, shouldShowFor } from "./foreground.js";
 
-// Process names (case-insensitive substring match) that count as the "game"
-// for visibility purposes. Add to this list if PoE2 ships under a different
-// binary name in future patches.
-const POE_NAMES = ["pathofexile2", "pathofexilesteam", "pathofexile"];
-
-// We also keep the overlay visible whenever its own window is foreground
-// (so the user can interact with Settings without it vanishing).
-const SELF_NAMES = ["exilexp", "electron"];
+// Nomes do próprio overlay (tirados do .exe que está rodando).
+const SELF_NAMES = selfNamesFor(process.execPath);
 
 // Inline PowerShell that prints the foreground window's process name once
 // per tick on stdout. Lives as a long-running child so we don't pay the
@@ -48,7 +43,7 @@ export function createFocusWatcher(
 	// Damping: hide only after the foreground has been "not PoE / not us"
 	// for 2 consecutive ticks (~1.5 s). Show is immediate so legitimate
 	// alt-tabs back to PoE feel responsive. Without this, brief transitional
-	// foreground states (the Alt-Tab UI, ExileXP itself flashing through, a
+	// foreground states (the Alt-Tab UI, the overlay itself flashing through, a
 	// tooltip popup) cause a visible blink.
 	let consecutiveHideTicks = 0;
 
@@ -62,12 +57,8 @@ export function createFocusWatcher(
 			consecutiveHideTicks = 0;
 			return;
 		}
-		const name = raw.trim().toLowerCase();
-		if (!name) return;
-
-		const isPoE = POE_NAMES.some((n) => name.includes(n));
-		const isSelf = SELF_NAMES.some((n) => name.includes(n));
-		const shouldShow = isPoE || isSelf;
+		if (!raw.trim()) return;
+		const shouldShow = shouldShowFor(raw, SELF_NAMES);
 
 		if (shouldShow) {
 			consecutiveHideTicks = 0;
