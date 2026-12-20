@@ -1,0 +1,174 @@
+// Teste ponta a ponta do overlay (Playwright + Electron).
+//
+// Uso (Linux, sem tela):
+//   npm run build && xvfb-run -a -s "-screen 0 1280x1024x24" node scripts/e2e.mjs
+// Com E2E_SCALE=2 as imagens saem em alta resolução.
+//
+// Abre o app de verdade com um Client.txt falso, escreve linhas de log nele
+// e confere o que o overlay mostra. As imagens vão para e2e-out/.
+
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const { _electron } = require("playwright");
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const outDir = path.join(root, "e2e-out");
+fs.mkdirSync(outDir, { recursive: true });
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "guia-poe2-e2e-"));
+const logPath = path.join(tmp, "logs", "Client.txt");
+fs.mkdirSync(path.dirname(logPath), { recursive: true });
+fs.writeFileSync(logPath, "");
+
+let seq = 0;
+function appendLog(body) {
+	seq += 1;
+	const line = `2026/12/20 10:00:${String(seq).padStart(2, "0")} 1234567 abcdef [INFO Client 4242] ${body}\r\n`;
+	fs.appendFileSync(logPath, line);
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let failures = 0;
+function check(ok, msg) {
+	console.log(`${ok ? "ok  " : "FALHOU"} ${msg}`);
+	if (!ok) failures += 1;
+}
+
+const app = await _electron.launch({
+	// O Playwright fica fora do projeto; o Electron é o do projeto.
+	executablePath: require("electron"),
+	// E2E_SCALE=2 tira as imagens em alta resolução (a lógica do teste não muda).
+	args: process.env.E2E_SCALE ? [`--force-device-scale-factor=${process.env.E2E_SCALE}`, "."] : ["."],
+	cwd: root,
+	// Pasta de dados própria: não mistura com nada que já exista na máquina.
+	env: { ...process.env, NODE_ENV: "production", XDG_CONFIG_HOME: path.join(tmp, "config") },
+});
+
+try {
+	const page = await app.firstWindow();
+	await page.waitForLoadState("domcontentloaded");
+	await page.evaluate((p) => {
+		localStorage.setItem("guia-poe2-client-log-path", p);
+		localStorage.setItem("guia-poe2-focus-track", "off");
+	}, logPath);
+	await page.reload();
+	await page.waitForLoadState("domcontentloaded");
+
+	const title = page.getByTestId("zone-title");
+	await title.waitFor({ timeout: 10_000 });
+	const startTitle = (await title.textContent())?.trim();
+	check(startTitle === "The Riverbank", `começa em The Riverbank (veio: ${startTitle})`);
+
+	// 1) Só a linha de ID (cliente em português não traz nome em inglês).
+	appendLog('Generating level 1 area "G1_town" with seed 1');
+	try {
+		await page.waitForFunction(
+			() => document.querySelector('[data-testid="zone-title"]')?.textContent?.trim() === "Clearfell Encampment",
+			null,
+			{ timeout: 5_000 }
+		);
+		check(true, "linha de ID G1_town → Clearfell Encampment");
+	} catch {
+		check(false, `linha de ID G1_town → Clearfell Encampment (ficou: ${(await title.textContent())?.trim()})`);
+	}
+
+	// 2) Nome conhecido, depois da janela de 5 s → troca pelo nome.
+	await sleep(5_500);
+	appendLog("[SCENE] Set Source [Clearfell]");
+	try {
+		await page.waitForFunction(
+			() => document.querySelector('[data-testid="zone-title"]')?.textContent?.trim() === "Clearfell",
+			null,
+			{ timeout: 5_000 }
+		);
+		check(true, "nome [SCENE] Clearfell → Clearfell");
+	} catch {
+		check(false, `nome [SCENE] Clearfell → Clearfell (ficou: ${(await title.textContent())?.trim()})`);
+	}
+
+	// 3) Nome que não existe → fica onde está.
+	appendLog("[SCENE] Set Source [Nome Que Não Existe]");
+	await sleep(2_500);
+	check((await title.textContent())?.trim() === "Clearfell", "nome desconhecido não troca a área");
+
+	// 4) ID desconhecido (esconderijo) → fica onde está e oferece aprender.
+	appendLog('Generating level 1 area "HideoutFelled" with seed 2');
+	const banner = page.getByTestId("learn-banner");
+	try {
+		await banner.waitFor({ timeout: 5_000 });
+		check(true, "aviso de área desconhecida aparece");
+	} catch {
+		check(false, "aviso de área desconhecida aparece");
+	}
+	check((await title.textContent())?.trim() === "Clearfell", "ID desconhecido não troca a área");
+
+	// 5) Largura da janela.
+	const [width] = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getSize());
+	check(width === 320, `janela com 320 px de largura (veio: ${width})`);
+
+	// 6) Textos em português.
+	const body = (await page.textContent("body")) ?? "";
+	for (const t of ["Próxima", "Anterior", "Concluir área", "Bônus permanentes"]) {
+		check(body.includes(t), `texto "${t}" na tela`);
+	}
+
+	await page.screenshot({ path: path.join(outDir, "e2e-ato1.png") });
+
+	// Fecha o aviso antes de navegar (clicar numa área com o aviso aberto ensina o ID).
+	if (await banner.isVisible()) await page.getByTestId("learn-banner-close").click();
+
+	// 7) Passa por todas as áreas: nada pode sair da caixa; acha a que tem mais opcionais.
+	let best = { act: "", dot: 0, count: -1, name: "" };
+	const tabs = page.locator('[data-testid^="act-tab-"]');
+	const tabCount = await tabs.count();
+	check(tabCount === 6, `6 abas de ato (veio: ${tabCount})`);
+	let overflowZones = [];
+	for (let a = 0; a < tabCount; a++) {
+		const tab = tabs.nth(a);
+		const actKey = await tab.getAttribute("data-testid");
+		await tab.click();
+		const dots = page.getByTestId("zone-dot");
+		const n = await dots.count();
+		for (let i = 0; i < n; i++) {
+			await dots.nth(i).click();
+			const info = await page.evaluate(() => {
+				const card = document.querySelector('[data-testid="zone-card"]');
+				const cardRight = card ? card.getBoundingClientRect().right : window.innerWidth;
+				let out = false;
+				for (const el of document.querySelectorAll('[data-testid="zone-card"] *')) {
+					const r = el.getBoundingClientRect();
+					if (r.width > 0 && r.right > cardRight + 0.5) out = true;
+				}
+				const scroll = document.scrollingElement;
+				return {
+					name: document.querySelector('[data-testid="zone-title"]')?.textContent?.trim() ?? "",
+					optionals: document.querySelectorAll('[data-testid="optional-task"]').length,
+					overflow: out || (scroll ? scroll.scrollWidth > window.innerWidth : false),
+				};
+			});
+			if (info.overflow) overflowZones.push(`${actKey}:${info.name}`);
+			if (info.optionals > best.count) best = { act: actKey, dot: i, count: info.optionals, name: info.name };
+		}
+	}
+	check(overflowZones.length === 0, `nada sai da caixa de 320 px${overflowZones.length ? ` (estoura: ${overflowZones.join(", ")})` : ""}`);
+	check(best.count > 0, `zona com mais opcionais: ${best.name} (${best.count})`);
+
+	await page.getByTestId(best.act).click();
+	await page.getByTestId("zone-dot").nth(best.dot).click();
+	await sleep(300);
+	await page.screenshot({ path: path.join(outDir, "e2e-maior-zona.png"), fullPage: true });
+} finally {
+	await app.close();
+	fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+if (failures > 0) {
+	console.log(`\n${failures} verificação(ões) falharam`);
+	process.exit(1);
+}
+console.log("\ne2e: tudo certo");
