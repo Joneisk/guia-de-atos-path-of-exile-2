@@ -17,7 +17,7 @@ Ele fica por cima do jogo numa caixa de 320 px, troca de área sozinho conforme 
 
 ## Como usar
 
-1. Baixe `GuiaCampanhaPoE2-1.0.0-portable.exe` e dê dois cliques. Não tem instalação: as opções ficam em `%APPDATA%\Guia Campanha PoE2\`.
+1. Baixe o .exe: no GitHub, abra a aba **Actions**, clique na execução mais recente de **Gerar o .exe** (com ✓ verde) e, em **Artifacts**, baixe **GuiaCampanhaPoE2-exe**. Vem um .zip: extraia e dê dois cliques em `GuiaCampanhaPoE2-1.0.0-portable.exe`. Não tem instalação: as opções ficam em `%APPDATA%\Guia Campanha PoE2\`.
 2. **Aviso do Windows:** o .exe não tem assinatura digital, então na primeira vez aparece "O Windows protegeu o computador". Clique em **Mais informações → Executar assim mesmo**.
 3. O app procura o jogo sozinho nas pastas comuns da Steam e da GGG (discos C a H). Se não achar, abra **⚙ Configurações → Pasta do Path of Exile 2 → Procurar…** e escolha a pasta onde o jogo está instalado (a que tem a pasta `logs`).
 4. Jogue. A cada área nova o overlay pula para ela.

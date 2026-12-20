@@ -1,0 +1,54 @@
+# Gera o .exe portátil num Windows do GitHub a cada envio para o main
+# (ou pelo botão "Run workflow" na aba Actions). O arquivo fica para baixar
+# em Actions → execução mais recente → Artifacts.
+name: Gerar o .exe
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exe:
+    name: Testes e .exe portátil (Windows)
+    runs-on: windows-latest
+
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Testes
+        run: npx vitest run
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Gerar o .exe
+        run: npm run dist
+        env:
+          # Sem certificado: não procura um para assinar.
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: SHA-256 do .exe
+        shell: pwsh
+        run: Get-FileHash release/*-portable.exe -Algorithm SHA256 | Format-List
+
+      - name: Guardar o .exe para baixar
+        uses: actions/upload-artifact@v4
+        with:
+          name: GuiaCampanhaPoE2-exe
+          path: release/*-portable.exe
+          if-no-files-found: error
+          retention-days: 90
