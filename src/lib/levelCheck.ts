@@ -1,9 +1,10 @@
 // Compara o nível do personagem com o da área, para avisar o iniciante que
 // está atrasado (morre muito e perde XP) ou adiantado demais (perde XP).
 //
-// Faixa sem penalidade: ⌊3 + nível/16⌋ níveis, a mesma conta do rastreador de
-// XP do Exiled Exchange 2 (dados do speedrunner CrimsonCasts). Fora dela o aviso
-// aparece; dentro dela o overlay não mostra nada.
+// Área acima do personagem: até ⌊3 + nível/16⌋ níveis não há perda de XP (conta
+// do Exiled Exchange 2, dados do speedrunner CrimsonCasts). Área abaixo: a XP
+// começa a cair logo, mas pouco; usamos a mesma folga só para não encher a
+// tela de aviso por uma perda pequena.
 
 export type LevelStatus = { kind: "ok" | "baixo" | "alto"; diff: number };
 

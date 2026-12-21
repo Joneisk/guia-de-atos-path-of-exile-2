@@ -1,6 +1,7 @@
 // Teste ponta a ponta do overlay (Playwright + Electron).
 //
 // Uso (Linux, sem tela):
+// (precisa do xdotool, que aperta o atalho de verdade)
 //   npm run build && xvfb-run -a -s "-screen 0 1280x1024x24" node scripts/e2e.mjs
 // Com E2E_SCALE=2 as imagens saem em alta resolução.
 //
@@ -10,6 +11,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
@@ -277,13 +279,19 @@ try {
 	await page.screenshot({ path: path.join(outDir, "e2e-referencia.png") });
 	await app.evaluate(({ clipboard }) => clipboard.writeText("Item Class: Boots\nRarity: Rare\nAntes\n--------\n+10 to maximum Life"));
 	await page.getByTestId("item-watch-toggle").check();
-	await sleep(1_200);
-	check(!(await page.getByTestId("item-panel").isVisible()), "o que já estava copiado antes de ligar não aparece");
 	await app.evaluate(({ clipboard }) =>
 		clipboard.writeText(
 			"Item Class: Boots\nRarity: Rare\nDoom Stride\nLeather Shoes\n--------\n+38 to maximum Life\n+21% to Fire Resistance\n20% increased Movement Speed"
 		)
 	);
+	// Política da GGG: uma leitura por tecla. Copiar sozinho não pode mostrar nada.
+	await sleep(1_500);
+	check(!(await page.getByTestId("item-panel").isVisible()), "item copiado NÃO é lido sem o atalho");
+	check(
+		await app.evaluate(({ globalShortcut }) => globalShortcut.isRegistered("CommandOrControl+Shift+E")),
+		"atalho Ctrl+Shift+E registrado com a opção ligada"
+	);
+	execFileSync("xdotool", ["key", "ctrl+shift+e"]); // tecla de verdade (precisa do xdotool)
 	try {
 		await page.getByTestId("item-panel").waitFor({ timeout: 3_000 });
 		const v = (await page.getByTestId("item-verdict").textContent())?.trim();
@@ -293,8 +301,28 @@ try {
 	}
 	await page.getByTestId("reference-button").click();
 	await page.screenshot({ path: path.join(outDir, "e2e-item.png") });
-	await page.getByTestId("item-watch-toggle").count(); // painel fechado: nada a fazer
-	await page.evaluate(() => localStorage.setItem("guia-poe2-explicar-item", "off"));
+	await page.getByTestId("reference-button").click();
+	await page.getByTestId("ref-tab-item").click();
+	await page.getByTestId("item-watch-toggle").uncheck();
+	await sleep(300);
+	check(
+		!(await app.evaluate(({ globalShortcut }) => globalShortcut.isRegistered("CommandOrControl+Shift+E"))),
+		"desligar a opção solta o atalho"
+	);
+	await page.getByTestId("reference-button").click();
+
+	// 8h) Personagem novo: o nível do anterior não pode aparecer.
+	appendLog(": Joneisk (Monk) is now level 60");
+	appendLog('Generating level 47 area "G4_3_2" with seed 8');
+	await page.getByTestId("level-warning").waitFor({ timeout: 5_000 });
+	appendLog('Generating level 1 area "G1_1" with seed 9');
+	await sleep(1_500);
+	check(!(await page.getByTestId("level-warning").isVisible()), "personagem novo não herda o nível do anterior");
+
+	// 8i) Aviso de não afiliação à GGG visível nas Configurações.
+	await page.getByTestId("settings-button").click();
+	check(await page.getByTestId("ggg-notice").isVisible(), "aviso de não afiliação à GGG aparece");
+	await page.getByTestId("settings-button").click();
 
 	// 9) Sem pasta salva (achada sozinha), o app ainda pede a releitura do log ao abrir.
 	const restartsBefore = tailRestarts();

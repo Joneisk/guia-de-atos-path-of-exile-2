@@ -1,11 +1,9 @@
-# Gera o .exe portátil num Windows do GitHub a cada envio para o main
-# (ou pelo botão "Run workflow" na aba Actions). O arquivo fica para baixar
+# Gera o .exe portátil num Windows do GitHub, só pelo botão "Run workflow"
+# na aba Actions (não roda sozinho a cada envio). O arquivo fica para baixar
 # em Actions → execução mais recente → Artifacts.
 name: Gerar o .exe
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

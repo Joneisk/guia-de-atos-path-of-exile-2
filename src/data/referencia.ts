@@ -25,20 +25,20 @@ export const glossario: Termo[] = [
 	{ termo: "Gema de suporte", explica: "Encaixa numa habilidade e muda como ela funciona (mais dano, mais projéteis...)." },
 	{ termo: "Charm (patuá)", explica: "Frasco que dispara sozinho numa situação, como ao ser congelado ou eletrocutado." },
 	{ termo: "Runa", explica: "Vai no encaixe de arma ou armadura. As de resistência salvam na campanha." },
-	{ termo: "Resistências", explica: "Diminuem dano de fogo, frio, raio e caos. O máximo normal é 75%. Cada ato tira 10% delas." },
+	{ termo: "Resistências", explica: "Diminuem o dano de cada tipo. O máximo normal é 75%. A cada ato, fogo, frio e raio perdem 10%; caos não perde." },
 	{ termo: "Escudo de energia", explica: "Camada que absorve dano antes da vida e recarrega sozinha se você não apanhar." },
 	{ termo: "Evasão / Armadura", explica: "Evasão faz golpes errarem; armadura reduz dano físico dos golpes." },
 	{ termo: "Ascensão", explica: "Subclasse com pontos especiais. Vem das provas: Trial of the Sekhemas (Ato 2) e Trial of Chaos (Ato 3)." },
 	{ termo: "Barya / Ultimatum", explica: "Chaves das provas de ascensão. A missão da campanha entrega a primeira de cada." },
-	{ termo: "Checkpoint", explica: "Ponto de retorno ao morrer dentro da área. Diferente do waypoint, não serve para viajar." },
+	{ termo: "Checkpoint", explica: "Onde você volta ao morrer; também enche vida, mana e frascos. Clique nele para ir a outro checkpoint já achado na mesma área." },
 	{ termo: "Cambalhota (dodge roll)", explica: "Rolar para desviar. Ataques que piscam em vermelho com som pedem a cambalhota." },
 ];
 
 // Dica que aparece uma vez na primeira visita à área (chave = id da zona).
 export const dicasPrimeiraVez: Record<string, string> = {
-	"a1-cidade-1": "Cidade: venda itens que não usa (botão direito no vendedor) e troque fragmentos por moedas.",
-	"a1-clearfell": "Checkpoints (pedras brilhantes) são onde você volta ao morrer. Waypoints servem para viajar entre áreas.",
+	"a1-cidade-1": "Cidade: com a janela do vendedor aberta, Ctrl+clique vende o item. A Una também desencanta itens mágicos e raros em fragmentos de moeda.",
+	"a1-clearfell": "Checkpoint: você volta nele ao morrer e pode ir a outro da mesma área. Waypoint: viaja entre áreas e atos.",
 	"a2-trial": "Trial of the Sekhemas: a primeira ascensão. Sua 'honra' cai ao apanhar; se zerar, você sai da prova.",
 	"a3-trial-chaos": "Trial of Chaos: escolha a cada sala um modificador ruim para os monstros. Fuja dos que você não aguenta.",
-	"a4-kingsmarch-1": "Kingsmarch: viaje de barco entre as ilhas. A ordem das ilhas é livre; o guia segue a mais segura.",
+	"a4-kingsmarch-1": "Kingsmarch: viaje de barco entre as ilhas. A ordem das ilhas é livre; a do guia é só uma sugestão.",
 };

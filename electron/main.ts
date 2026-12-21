@@ -1,9 +1,9 @@
-import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, nativeImage, screen, shell, Tray } from "electron";
+import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, screen, shell, Tray } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClientLogTail } from "./clientLogTail.js";
-import { createClipboardWatch } from "./clipboardWatch.js";
+import { createItemReader } from "./itemReader.js";
 import { OVERLAY_WIDTH, fitHeight } from "./windowSize.js";
 import { createFocusWatcher } from "./focusWatcher.js";
 
@@ -145,6 +145,8 @@ function createWindow() {
 		skipTaskbar: false,
 		backgroundColor: "#00000000",
 		webPreferences: {
+			// Sem corretor: o Electron baixaria o dicionário de um servidor do Google.
+			spellcheck: false,
 			preload: path.join(__dirname, "preload.cjs"),
 			contextIsolation: true,
 			nodeIntegration: false
@@ -319,7 +321,13 @@ app.whenReady().then(() => {
 	});
 	logTail.start();
 
-	const clipboardWatch = createClipboardWatch(() => win);
+	// Lê o item copiado só quando o jogador aperta o atalho (ver itemReader.ts).
+	const itemReader = createItemReader({
+		register: (accelerator, onPress) => globalShortcut.register(accelerator, onPress),
+		unregister: (accelerator) => globalShortcut.unregister(accelerator),
+		readText: () => clipboard.readText(),
+		send: (text) => win?.webContents.send("overlay:item-text", text),
+	});
 
 	globalShortcut.register("CommandOrControl+Shift+X", () => {
 		if (!win) return;
@@ -377,14 +385,18 @@ app.whenReady().then(() => {
 		focusWatcher.setEnabled(Boolean(enabled));
 	});
 
-	ipcMain.on("overlay:set-item-watch", (_event, enabled: boolean) => {
-		clipboardWatch.setEnabled(Boolean(enabled));
-	});
+	ipcMain.handle("overlay:set-item-reader", (_event, enabled: boolean) => itemReader.setEnabled(Boolean(enabled)));
 
-	// Só abre os sites fixos abaixo (nada vindo de texto de fora).
-	const ALLOWED_URL = /^https:\/\/(www\.)?(filterblade\.xyz|pathofexile\.com|conquestcapped\.com|expcarry\.com|poe-vault\.com|maxroll\.gg|mobalytics\.gg|poe\.ninja|pobb\.in)(\/|$)/;
-	ipcMain.on("overlay:open-url", (_event, url: string) => {
-		if (typeof url === "string" && ALLOWED_URL.test(url)) void shell.openExternal(url);
+	// Abre no navegador os links do próprio app e o link de build que o jogador
+	// escreveu nas notas. Só https: nada de file:, programas ou outros protocolos.
+	ipcMain.on("overlay:open-url", (_event, url: unknown) => {
+		if (typeof url !== "string") return;
+		try {
+			const parsed = new URL(url);
+			if (parsed.protocol === "https:") void shell.openExternal(parsed.href);
+		} catch {
+			/* link inválido */
+		}
 	});
 
 	// Pasta onde o jogo procura filtros de loot (Documentos\My Games\Path of Exile 2).
@@ -403,7 +415,6 @@ app.whenReady().then(() => {
 	});
 
 	ipcMain.on("overlay:close-app", () => {
-		clipboardWatch.dispose();
 		focusWatcher.dispose();
 		app.quit();
 	});

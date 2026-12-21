@@ -69,7 +69,7 @@ export const chefes: Record<string, BossInfo> = {
 	"a5-square-lumerius": {
 		dano: "Físico, fogo e elétrico",
 		preparo: [
-			"Chegue perto do nível 60 com fogo e elétrico altos (confira a resistência já no fim do Ato 5)",
+			"Fogo e elétrico altos: nas últimas áreas do Ato 5 a penalidade já é de −50%",
 			"Mais vida/escudo de energia e botas com velocidade de movimento",
 			"Guarde cargas de frasco para a segunda forma",
 		],

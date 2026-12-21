@@ -20,7 +20,7 @@ declare global {
 			onAreaId: (cb: (id: string, level: number | null) => void) => () => void;
 			onLevelUp: (cb: (ev: { name: string; className: string; level: number }) => void) => () => void;
 			onDeath: (cb: (ev: { name: string }) => void) => () => void;
-			setItemWatch: (enabled: boolean) => void;
+			setItemReader: (enabled: boolean) => Promise<boolean>;
 			onItemText: (cb: (text: string) => void) => () => void;
 			openUrl: (url: string) => void;
 			openFilterFolder: () => Promise<string | null>;

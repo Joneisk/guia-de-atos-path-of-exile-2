@@ -47,7 +47,7 @@ contextBridge.exposeInMainWorld("overlay", {
 			ipcRenderer.removeListener("overlay:death", handler);
 		};
 	},
-	setItemWatch: (enabled: boolean) => ipcRenderer.send("overlay:set-item-watch", enabled),
+	setItemReader: (enabled: boolean) => ipcRenderer.invoke("overlay:set-item-reader", enabled),
 	onItemText: (cb: (text: string) => void) => {
 		const handler = (_event: unknown, text: string) => cb(text);
 		ipcRenderer.on("overlay:item-text", handler);

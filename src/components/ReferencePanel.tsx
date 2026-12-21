@@ -110,11 +110,12 @@ export default function ReferencePanel({ character, itemWatch, onItemWatchChange
 						<span className="settingsLabel">Explicar item copiado</span>
 					</label>
 					<div className="refItem__text">
-						No jogo, passe o mouse sobre um item e aperte <strong>Ctrl+C</strong>. O overlay lê o que foi copiado e explica
-						cada modificador em português.
+						1. No jogo, passe o mouse sobre um item e aperte <strong>Ctrl+C</strong>.
+						<br />
+						2. Aperte <strong>Ctrl+Shift+E</strong>: o overlay explica cada modificador em português.
 					</div>
 					<span className="settingsMuted">
-						O app nunca aperta teclas: só lê o que você mesmo copiou. Desligado, ele não olha a área de transferência.
+						O app só lê o que você copiou, uma vez a cada Ctrl+Shift+E, como pede a regra da GGG. Ele nunca aperta teclas.
 					</span>
 				</div>
 			)}
@@ -131,7 +132,7 @@ export default function ReferencePanel({ character, itemWatch, onItemWatchChange
 						/>
 						<button
 							className="settingsActionBtn"
-							disabled={!/^https:\/\//.test(notes.build)}
+							disabled={!/^https:\/\/\S+\.\S+/.test(notes.build.trim())}
 							onClick={() => window.overlay?.openUrl(notes.build.trim())}
 						>
 							Abrir

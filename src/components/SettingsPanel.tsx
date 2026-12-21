@@ -437,6 +437,13 @@ export default function SettingsPanel({
 					</a>
 					. Itens com "?" ainda não foram confirmados por duas fontes.
 				</span>
+				<span className="settingsCredits__line">
+					O app lê o arquivo de log do jogo (Client.txt) neste computador e não envia nada para fora.
+				</span>
+				<span className="settingsCredits__line" data-testid="ggg-notice">
+					Este produto não é afiliado à Grinding Gear Games nem endossado por ela. (This product isn't affiliated with or
+					endorsed by Grinding Gear Games in any way.)
+				</span>
 				<span className="settingsCredits__line">Versão {__APP_VERSION__}</span>
 			</div>
 		</div>

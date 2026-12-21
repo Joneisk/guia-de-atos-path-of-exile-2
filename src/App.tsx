@@ -188,6 +188,7 @@ function App() {
 	}, [warnings]);
 	useEffect(() => {
 		if (logPlayer) localStorage.setItem(KEYS.lastPlayer, JSON.stringify(logPlayer));
+		else localStorage.removeItem(KEYS.lastPlayer);
 	}, [logPlayer]);
 	useEffect(() => {
 		localStorage.setItem(deathsKey(activeCharacter), JSON.stringify(deaths));
@@ -197,7 +198,9 @@ function App() {
 	}, []);
 	useEffect(() => {
 		localStorage.setItem(KEYS.itemWatch, itemWatch);
-		window.overlay?.setItemWatch(itemWatch === "on");
+		window.overlay?.setItemReader(itemWatch === "on").then((ok) => {
+			if (!ok) setNotices(["O atalho Ctrl+Shift+E já é usado por outro programa: feche-o e ligue de novo."]);
+		});
 	}, [itemWatch]);
 	useEffect(() => {
 		localStorage.setItem(notesKey(activeCharacter), JSON.stringify(notes));
@@ -213,6 +216,7 @@ function App() {
 		return window.overlay?.onItemText((text) => {
 			const parsed = parseItem(text);
 			if (parsed) setItem(parsed);
+			else setNotices(["Nenhum item copiado. No jogo, aperte Ctrl+C sobre o item e depois Ctrl+Shift+E."]);
 		});
 	}, []);
 	useEffect(() => {
@@ -331,6 +335,11 @@ function App() {
 	}, [autocompleteOnLeave]);
 
 	useEffect(() => {
+		const forgetLogPlayer = () => {
+			logPlayerRef.current = null;
+			setLogPlayer(null);
+		};
+
 		// Área do guia detectada: o rastreador escolhe a visita certa e diz o que
 		// marcar ao sair (só indo para a frente) ou desfazer ao voltar.
 		const enter = (candidates: ZoneHit[], label: string, now: number) => {
@@ -397,6 +406,8 @@ function App() {
 			lastIdAtRef.current = now;
 			// Cidade e esconderijo não têm monstros: não comparam nível.
 			setAreaLevel(/_town$|hideout/i.test(raw) ? null : level);
+			// Primeira área do jogo = personagem novo: o nível guardado é do anterior.
+			if (raw === "G1_1") forgetLogPlayer();
 			const detection = detectAreaId(zoneIndex, learnedRef.current, raw);
 			if (detection.action === "learn" || detection.action === "unknown") {
 				setLastDetected({ label: raw, at: now, unknown: true });
@@ -548,6 +559,9 @@ function App() {
 		const nextCompleted = loadProgress(name);
 		const next = startPosition(name, nextCompleted);
 		trackerRef.current = initialTracker({ actId: next.actId, zoneIndex: next.zoneByAct[next.actId] ?? 0 });
+		// O nível lido do log era do outro personagem; o novo aparece ao subir de nível.
+		logPlayerRef.current = null;
+		setLogPlayer(null);
 		setActiveCharacter(name);
 		setCompleted(nextCompleted);
 		setDeaths(loadJson(deathsKey(name), {}));

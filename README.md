@@ -28,6 +28,7 @@ Ele fica por cima do jogo numa caixa de 320 px, troca de área sozinho conforme 
 |---|---|
 | `Ctrl + Shift + X` | Clique atravessa: o mouse passa pelo overlay e clica no jogo |
 | `Ctrl + Shift + H` | Esconde / mostra o overlay |
+| `Ctrl + Shift + E` | Explica o item que você copiou com Ctrl+C (só com a opção ligada em 📖 → Item) |
 
 O botão ◎/⊘ no canto também liga e desliga o "clique atravessa", e continua clicável mesmo com ele ligado.
 
@@ -46,7 +47,7 @@ O botão ◎/⊘ no canto também liga e desliga o "clique atravessa", e continu
 
 Ficam escondidos enquanto está tudo certo e só aparecem quando ajudam. Dá para desligar em **⚙ Configurações → Avisos**.
 
-- **Nível fora da faixa**: um selo pequeno no cabeçalho (`Nv 20 · área 34`). Laranja = a área está forte demais para o personagem (perigo e menos XP); azul = fraca demais (menos XP). Dentro da faixa sem penalidade, ⌊3 + nível/16⌋ níveis, nada aparece. Cidade não conta.
+- **Nível fora da faixa**: um selo pequeno no cabeçalho (`Nv 20 · área 34`). Laranja = a área está forte demais para o personagem (perigo e menos XP); azul = fraca demais (menos XP). Com diferença de até ⌊3 + nível/16⌋ níveis, nada aparece. Cidade não conta.
 - **Bônus que ficou para trás**: ao seguir adiante deixando um opcional **VALE** sem marcar, uma linha avisa por 12 s, por exemplo "Ficou para trás em Clearfell: Beira of the Rotten Pack → +10% res. a frio".
 - **Resumo do ato**: ao entrar no ato seguinte, quantos bônus permanentes do ato você pegou e quantas vezes morreu.
 - **Mortes**: o cartão da área mostra ☠ com o número de mortes ali (só aparece se você morreu). Mortes de outros jogadores do grupo não contam.
@@ -60,7 +61,7 @@ O botão 📖 no cabeçalho abre a consulta rápida no lugar do guia:
 - **Moedas**: o que cada orbe faz e se vale usar na campanha ou guardar.
 - **Termos**: Espírito, gema bruta, charm, runa, resistências, ascensão…
 - **Filtro**: como instalar o filtro de loot do NeverSink, botões para abrir o FilterBlade e a pasta de filtros do jogo.
-- **Item**: liga o explicador de item. No jogo, passe o mouse num item e aperte **Ctrl+C**; o overlay explica cada modificador em português e diz se importa para a campanha. Vem **desligado**: só depois de ligar o app olha a área de transferência, e ele nunca aperta teclas.
+- **Item**: liga o explicador de item. No jogo, passe o mouse num item, aperte **Ctrl+C** e depois **Ctrl+Shift+E**; o overlay explica cada modificador em português e diz se importa para a campanha. Vem **desligado**. Ligado, o app lê a área de transferência uma única vez a cada Ctrl+Shift+E, e nunca aperta teclas.
 - **Notas**: link da build e anotações, por personagem.
 
 ### Chefes e dicas
@@ -88,16 +89,18 @@ O botão 📖 no cabeçalho abre a consulta rápida no lugar do guia:
 
 Se o jogo entrar numa área da campanha que o guia não conhece, o overlay **fica onde está** e mostra um aviso: clique nela na faixa de pontos em até 60 s e o app aprende. Na próxima vez ele já vai sozinho. Esconderijos e mapas do endgame não mostram aviso: o overlay só fica onde está.
 
-## Sem risco de ban
+## Regras da GGG
 
-O app **só lê o arquivo de texto `logs/Client.txt`** que o próprio jogo escreve. Ele:
+O app foi feito para seguir a [política da GGG para programas de terceiros](https://www.pathofexile.com/developer/docs) (conferida em 21/12/2026):
 
-- não lê nem altera a memória do jogo;
-- não envia teclas nem cliques para o jogo;
-- não automatiza nada;
-- não captura a tela.
+| Regra da GGG | O que o app faz |
+|---|---|
+| Ler o log do jogo pode, se o usuário souber para que serve | Lê `logs/Client.txt` só para saber a área, o nível e as mortes. Nada sai do seu computador |
+| A área de transferência só pode ser lida uma vez por tecla apertada à mão | O explicador de item (desligado por padrão) lê uma vez a cada Ctrl+Shift+E seu |
+| Nada de interagir com o jogo ou com os arquivos dele | Não lê nem altera a memória ou os arquivos do jogo |
+| Macros têm limites rígidos | Não tem macro: não envia teclas nem cliques e não automatiza nada |
 
-O explicador de item (desligado por padrão) só lê o texto que **você** copia com Ctrl+C.
+Também não captura a tela. A GGG não aprova nem recomenda programas de terceiros, então ninguém pode prometer risco zero; o que este projeto garante é seguir as regras publicadas.
 
 É a mesma técnica dos overlays de leveling usados há anos no Path of Exile. A área é achada pelo **ID interno** que aparece no log (`Generating level 1 area "G1_1"`), então funciona com o jogo em **qualquer idioma**, inclusive português.
 
@@ -136,7 +139,7 @@ Os dados da campanha ficam em `src/data/campanha/ato1.ts` … `ato6.ts`, e um te
 - **[ExileXP](https://github.com/andreins/ExileXP)**, de andreins (licença MIT): este app é feito a partir dele (janela por cima do jogo, clique atravessa, leitura do `Client.txt`).
 - **[Domistae / poe2-leveling](https://github.com/domistae/poe2-leveling)** (licença MIT): rota e opcionais dos 6 atos.
 - **[RePoE](https://github.com/repoe-fork/poe2)**: dados do jogo (IDs, nomes, níveis e chefes das áreas).
-- **Grinding Gear Games**: Path of Exile 2. Este projeto não é afiliado à GGG.
+- **Grinding Gear Games**: Path of Exile 2. Este produto não é afiliado à Grinding Gear Games nem endossado por ela. *This product isn't affiliated with or endorsed by Grinding Gear Games in any way.*
 
 ## Licença
 

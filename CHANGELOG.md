@@ -2,6 +2,22 @@
 
 Mudanças do Guia Campanha PoE2. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.2.1] — 2026-12-21
+
+### Corrigido
+- **Explicador de item:** a 1.2.0 olhava a área de transferência sem parar enquanto a opção estava ligada, e a política da GGG só permite uma leitura por tecla apertada. Agora ele lê uma única vez a cada **Ctrl+Shift+E**. Quem ligou essa opção na 1.2.0 deve atualizar.
+- Personagem novo (ou troca de personagem no app) não herda mais o nível do anterior no selo de nível.
+- O link da build nas notas abre qualquer site https; antes, sites fora de uma lista não abriam e nada avisava.
+- Dicas erradas: checkpoint leva, sim, a outro checkpoint da mesma área; para vender é Ctrl+clique; caos não perde resistência a cada ato.
+- O corretor ortográfico do Electron foi desligado: ele baixava um dicionário da internet.
+
+### Adicionado
+- Aviso de que o app não é afiliado à GGG, nas Configurações e no README.
+
+### Mudado
+- README: a seção "Sem risco de ban" virou "Regras da GGG", com o que a política diz e o que o app faz.
+- O GitHub Actions só gera o .exe quando alguém pede (Run workflow).
+
 ## [1.2.0] — 2026-12-21
 
 ### Adicionado
