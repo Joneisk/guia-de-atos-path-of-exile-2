@@ -9,7 +9,13 @@ import { missedBonuses, shortTaskLabel } from "./lib/missedBonuses";
 import { enterArea, forgetAutoMarks, initialTracker, placeAt } from "./lib/tracker";
 import { permSummary } from "./lib/permSummary";
 import { isZoneComplete, mainTasks, zoneDisplayName } from "./lib/zoneDisplay";
-import { KEYS, STORAGE_PREFIX, deathsKey, loadJson, progressKey, zoneByActKey } from "./lib/storage";
+import { KEYS, STORAGE_PREFIX, deathsKey, loadJson, notesKey, progressKey, zoneByActKey } from "./lib/storage";
+import { setLearnedDisplayNames } from "./lib/zoneDisplay";
+import { normalizeName } from "./lib/zoneResolve";
+import { parseItem, type ParsedItem } from "./lib/itemParse";
+import { chefes } from "./data/chefes";
+import ReferencePanel from "./components/ReferencePanel";
+import ItemPanel from "./components/ItemPanel";
 import OverlayHeader from "./components/OverlayHeader";
 import SettingsPanel, { type CharacterRecord, type DetectedArea } from "./components/SettingsPanel";
 import ActTabs from "./components/ActTabs";
@@ -27,6 +33,19 @@ const NOTICE_MS = 12_000;
 type LogPlayer = { name: string; level: number };
 
 const zoneIndex = buildZoneIndex(campaign);
+// Item explicado some sozinho depois deste tempo.
+const ITEM_MS = 60_000;
+
+// Nomes aprendidos do log valem desde a primeira tela.
+setLearnedDisplayNames(loadJson<Record<string, string>>(KEYS.displayNames, {}));
+
+// Penalidade de resistência elemental de cada ato: −10% por ato concluído.
+function resPenalty(actIndex: number): number {
+	return actIndex * 10;
+}
+
+type Notes = { build: string; text: string };
+const EMPTY_NOTES: Notes = { build: "", text: "" };
 
 function loadProgress(character: string): Record<string, boolean> {
 	return loadJson<Record<string, boolean>>(progressKey(character), {});
@@ -101,7 +120,22 @@ function App() {
 	const [logPlayer, setLogPlayer] = useState<LogPlayer | null>(() => loadJson<LogPlayer | null>(KEYS.lastPlayer, null));
 	const [areaLevel, setAreaLevel] = useState<number | null>(null);
 	const [deaths, setDeaths] = useState<Record<string, number>>(() => loadJson(deathsKey(activeCharacter), {}));
-	const [notices, setNotices] = useState<string[]>([]);
+	const [notices, setNotices] = useState<string[]>(() =>
+		localStorage.getItem(KEYS.welcomed)
+			? []
+			: [
+					"Bem-vindo! O guia troca de área sozinho enquanto você joga.",
+					"📖 = moedas, termos, filtro de loot, explicar item e notas. ⚙ = opções.",
+					"Ctrl+Shift+X: o clique atravessa o overlay. Ctrl+Shift+H: esconde.",
+				]
+	);
+	const [refOpen, setRefOpen] = useState(false);
+	const [itemWatch, setItemWatch] = useState<"on" | "off">(() => loadOnOff(KEYS.itemWatch, "off"));
+	const [item, setItem] = useState<ParsedItem | null>(null);
+	const [notes, setNotes] = useState<Notes>(() => loadJson(notesKey(activeCharacter), EMPTY_NOTES));
+	const [openTips, setOpenTips] = useState<string | null>(null);
+	const [tipsSeen, setTipsSeen] = useState<Record<string, boolean>>(() => loadJson(KEYS.tipsSeen, {}));
+	const [displayNames, setDisplayNames] = useState<Record<string, string>>(() => loadJson(KEYS.displayNames, {}));
 
 	const appRef = useRef<HTMLDivElement>(null);
 
@@ -158,6 +192,34 @@ function App() {
 	useEffect(() => {
 		localStorage.setItem(deathsKey(activeCharacter), JSON.stringify(deaths));
 	}, [deaths, activeCharacter]);
+	useEffect(() => {
+		localStorage.setItem(KEYS.welcomed, "1");
+	}, []);
+	useEffect(() => {
+		localStorage.setItem(KEYS.itemWatch, itemWatch);
+		window.overlay?.setItemWatch(itemWatch === "on");
+	}, [itemWatch]);
+	useEffect(() => {
+		localStorage.setItem(notesKey(activeCharacter), JSON.stringify(notes));
+	}, [notes, activeCharacter]);
+	useEffect(() => {
+		localStorage.setItem(KEYS.tipsSeen, JSON.stringify(tipsSeen));
+	}, [tipsSeen]);
+	useEffect(() => {
+		localStorage.setItem(KEYS.displayNames, JSON.stringify(displayNames));
+		setLearnedDisplayNames(displayNames);
+	}, [displayNames]);
+	useEffect(() => {
+		return window.overlay?.onItemText((text) => {
+			const parsed = parseItem(text);
+			if (parsed) setItem(parsed);
+		});
+	}, []);
+	useEffect(() => {
+		if (!item) return;
+		const id = setTimeout(() => setItem(null), ITEM_MS);
+		return () => clearTimeout(id);
+	}, [item]);
 	useEffect(() => {
 		if (notices.length === 0) return;
 		const id = setTimeout(() => setNotices([]), NOTICE_MS);
@@ -311,6 +373,12 @@ function App() {
 						const died = prevAct.zones.reduce((n, z) => n + (deathsRef.current[z.id] ?? 0), 0);
 						lines.push(`${prevAct.label} fechado: bônus ${p.done}/${p.total} · ${died} ${died === 1 ? "morte" : "mortes"}`);
 					}
+					const nextIndex = campaign.findIndex((a) => a.id === step.target!.actId);
+					const nextAct = campaign[nextIndex];
+					if (nextAct && nextIndex > 0)
+						lines.push(
+							`${nextAct.label}: resistências elementais −${resPenalty(nextIndex)}% a partir daqui. Mantenha cada uma acima de ~30%.`
+						);
 				}
 				if (lines.length > 0) setNotices(lines.slice(-3));
 			}
@@ -349,6 +417,14 @@ function App() {
 				learnedNamesRef.current = { ...learnedNamesRef.current, [key]: raw };
 				setLearnedNames(learnedNamesRef.current);
 			}
+			// Nome na língua do jogo, para mostrar no guia (só se for diferente do inglês).
+			if (learned) {
+				const raw = learned[1];
+				const hits = zoneIndex.byAreaId.get(raw) ?? [];
+				const english = hits.length > 0 ? zoneAt(hits[0])?.name : undefined;
+				if (english && normalizeName(english) !== learned[0])
+					setDisplayNames((d) => (d[raw] === name.trim() ? d : { ...d, [raw]: name.trim() }));
+			}
 			const detection = detectName(
 				zoneIndex,
 				name,
@@ -376,6 +452,9 @@ function App() {
 			const zone = here ? zoneAt(here) : undefined;
 			if (!zone) return;
 			setDeaths((d) => ({ ...d, [zone.id]: (d[zone.id] ?? 0) + 1 }));
+			// Morreu numa área com chefe de ato ainda vivo: abre a ficha dele.
+			const bossTask = zone.tasks.find((t) => chefes[t.id] && !completedRef.current[t.id]);
+			if (bossTask) setOpenTips(bossTask.id);
 		});
 
 		return () => {
@@ -472,6 +551,7 @@ function App() {
 		setActiveCharacter(name);
 		setCompleted(nextCompleted);
 		setDeaths(loadJson(deathsKey(name), {}));
+		setNotes(loadJson(notesKey(name), EMPTY_NOTES));
 		setActiveActId(next.actId);
 		setActiveZoneByAct(next.zoneByAct);
 	};
@@ -491,6 +571,7 @@ function App() {
 		localStorage.removeItem(progressKey(name));
 		localStorage.removeItem(zoneByActKey(name));
 		localStorage.removeItem(deathsKey(name));
+		localStorage.removeItem(notesKey(name));
 		setCharacters((cs) => {
 			const next = { ...cs };
 			delete next[name];
@@ -569,10 +650,19 @@ function App() {
 				clickThrough={clickThrough}
 				onToggleClickThrough={toggleClickThrough}
 				settingsOpen={settingsOpen}
-				onOpenSettings={() => setSettingsOpen((o) => !o)}
+				onOpenSettings={() => {
+					setRefOpen(false);
+					setSettingsOpen((o) => !o);
+				}}
+				refOpen={refOpen}
+				onOpenRef={() => {
+					setSettingsOpen(false);
+					setRefOpen((o) => !o);
+				}}
 				onCloseApp={() => window.overlay?.closeApp()}
 			/>
-			{notices.length > 0 && !settingsOpen && <NoticeBar lines={notices} onClose={() => setNotices([])} />}
+			{notices.length > 0 && !settingsOpen && !refOpen && <NoticeBar lines={notices} onClose={() => setNotices([])} />}
+			{item && <ItemPanel item={item} onClose={() => setItem(null)} />}
 			{pendingUnmapped && (
 				<div className="learnBanner" data-testid="learn-banner" data-always-interactive="true">
 					<div className="learnBanner__body">
@@ -598,7 +688,15 @@ function App() {
 					</button>
 				</div>
 			)}
-			{settingsOpen ? (
+			{refOpen && !settingsOpen ? (
+				<ReferencePanel
+					character={activeCharacter}
+					itemWatch={itemWatch}
+					onItemWatchChange={setItemWatch}
+					notes={notes}
+					onNotesChange={setNotes}
+				/>
+			) : settingsOpen ? (
 				<SettingsPanel
 					autodetect={autodetect}
 					autocompleteOnLeave={autocompleteOnLeave}
@@ -649,6 +747,10 @@ function App() {
 								zone={activeZone}
 								completed={completed}
 								deaths={deaths[activeZone.id] ?? 0}
+								openTips={openTips}
+								onToggleTips={(id) => setOpenTips((cur) => (cur === id ? null : id))}
+								tipDismissed={Boolean(tipsSeen[activeZone.id])}
+								onDismissTip={() => setTipsSeen((t) => ({ ...t, [activeZone.id]: true }))}
 								onToggleTask={toggleTask}
 								autocompleteOnLeave={autocompleteOnLeave}
 							/>

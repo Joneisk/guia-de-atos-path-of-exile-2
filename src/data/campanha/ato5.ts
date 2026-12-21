@@ -6,8 +6,7 @@ import { boss, gema, item, opcional as opcionalBase, perm, principal } from "./h
 const opcional = (id: string, text: string, verdict: Verdict, rewards: Reward[], note?: string): Task =>
 	opcionalBase(id, text, verdict, rewards, { unconfirmed: true, ...(note ? { note } : {}) });
 
-const livro = perm("+2 pontos (Livro de Especialização)");
-const livroNota = "Fontes divergem: pontos de passiva ou de set de arma.";
+const livro = perm("+2 pontos de set de arma (Livro de Especialização)");
 
 const hideaway = (n: string, tasks: Zone["tasks"]): Zone => ({
 	id: `a5-hideaway-${n}`,
@@ -111,10 +110,7 @@ const ato5: Act = {
 			waypoint: true,
 			tasks: [
 				boss("a5-arena-thrax", "Mate {boss:Thrax, Cyclops of Trarthus} e pegue a {item:Veronica}"),
-				opcionalBase("a5-arena-livro", "Entregue a {item:Veronica} ao {npc:Cedrus} e leia o livro", "vale", [livro], {
-					unconfirmed: true,
-					note: livroNota,
-				}),
+				opcionalBase("a5-arena-livro", "Entregue a {item:Veronica} ao {npc:Cedrus} e leia o livro", "vale", [livro]),
 				opcional("a5-arena-cassius", "{npc:Cassius, the Wounded}: pegue o equipamento", "pule", [item("Conjunto aleatório")]),
 				opcional("a5-arena-feras", "Feras: {boss:Radafilk}, {boss:Eridon} e {boss:Barok}", "pule", [gema("Gema de habilidade nv. 13")]),
 			],
@@ -201,8 +197,7 @@ const ato5: Act = {
 			tasks: [
 				opcionalBase("a5-den-armando", "{loc:Theater of Flesh}: mate {boss:Armando, the Showman}", "vale", [livro], {
 					boss: true,
-					unconfirmed: true,
-					note: `Leia o livro que ele dropa. ${livroNota}`,
+					note: "Leia o livro que ele dropa.",
 				}),
 				principal("a5-den-gate", "No {loc:Sealed Gate}, invoque {npc:Cedrus} e {npc:Elwynian}"),
 				opcional("a5-den-valora", "{loc:Madam's Quarters}: {boss:Madam Valora}", "pule", [item("Loot")]),

@@ -53,6 +53,30 @@ Ficam escondidos enquanto está tudo certo e só aparecem quando ajudam. Dá par
 
 O nível e as mortes vêm das linhas `… is now level N` e `… has been slain.` do `Client.txt`.
 
+### Referência (📖)
+
+O botão 📖 no cabeçalho abre a consulta rápida no lugar do guia:
+
+- **Moedas**: o que cada orbe faz e se vale usar na campanha ou guardar.
+- **Termos**: Espírito, gema bruta, charm, runa, resistências, ascensão…
+- **Filtro**: como instalar o filtro de loot do NeverSink, botões para abrir o FilterBlade e a pasta de filtros do jogo.
+- **Item**: liga o explicador de item. No jogo, passe o mouse num item e aperte **Ctrl+C**; o overlay explica cada modificador em português e diz se importa para a campanha. Vem **desligado**: só depois de ligar o app olha a área de transferência, e ele nunca aperta teclas.
+- **Notas**: link da build e anotações, por personagem.
+
+### Chefes e dicas
+
+- Os 6 chefes de ato têm um botão **dicas** no cartão: tipo de dano, o que levar e os golpes que mais matam. Se você morrer numa área com chefe de ato, a ficha abre sozinha.
+- Algumas áreas mostram uma dica de primeira vez (cidade, checkpoints, provas de ascensão, Kingsmarch). Clique no ✕ e ela não volta.
+- Ao entrar num ato novo, um aviso lembra a penalidade de resistência (−10% por ato).
+- Com o jogo em português, o overlay aprende o nome de cada área pelo log e passa a mostrar o nome em português (o inglês fica embaixo).
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/images/overlay-chefe.png" alt="Ficha do chefe" width="320"></td>
+    <td align="center"><img src="docs/images/overlay-item.png" alt="Item explicado" width="320"></td>
+  </tr>
+</table>
+
 ### Troca de área sozinha
 
 - Foi pegar um waypoint e voltou, ou voltou à cidade no meio de uma área? O overlay volta para a visita certa e **não** marca a área como feita.
@@ -70,7 +94,10 @@ O app **só lê o arquivo de texto `logs/Client.txt`** que o próprio jogo escre
 
 - não lê nem altera a memória do jogo;
 - não envia teclas nem cliques para o jogo;
-- não automatiza nada.
+- não automatiza nada;
+- não captura a tela.
+
+O explicador de item (desligado por padrão) só lê o texto que **você** copia com Ctrl+C.
 
 É a mesma técnica dos overlays de leveling usados há anos no Path of Exile. A área é achada pelo **ID interno** que aparece no log (`Generating level 1 area "G1_1"`), então funciona com o jogo em **qualquer idioma**, inclusive português.
 

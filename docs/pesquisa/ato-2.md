@@ -165,3 +165,8 @@
 - Exit caravan (top left) → talk {npc:Hooded One} → wait animation
 - Back → talk {npc:Sekhema Asala} → "Travel to the Sandswept Marsh"
   > success: Act II Complete — proceed to Act III ← Act I Index Act III →
+
+
+## Conferência de 21/12/2026
+
+- **Ancient Vows (Valley of the Titans):** +1 espaço de Charm mais +30% cargas **ou** +30% duração de Charm, trocável no altar. Confirmado pela poe2wiki (Ancient Vows) e poe2db (Valley of the Titans). "?" removido.

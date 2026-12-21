@@ -74,3 +74,11 @@
 - World Map → {loc:The Ziggurat Refuge}: talk to {npc:Doryani}, follow him down the stairs and talk again [R:perm: +2 Skill Points]
   > warning: <<Easy to miss>> The last 2 points come from this talk, not from killing the Beast. Read the book before your first map.
 - Use the Map Device, run your first map → Endgame guide ← Act V Index Endgame →
+
+
+## Conferência de 21/12/2026
+
+- **Livro de Especialização:** dá **2 pontos de passiva de set de arma**. Confirmado pela poe2wiki (página Book of Specialisation), poe2db e game8. O guia agora mostra "+2 pontos de set de arma" e tirou o "?".
+- Oriana e a conversa com o Doryani no Ziggurat Refuge: +2 pontos de set de arma cada (conquestcapped.com/guides/path-of-exile-2/act-6). Duas fontes concordam → confirmado.
+- Essências no Domain of the Beast e strongboxes no Nexus of Nightmare: confirmados pelo mesmo guia (sem lista do conteúdo).
+- Reverent Warden, protótipo descartado e Shell of Akoya: ainda com uma fonte só → continuam com "?".

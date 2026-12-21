@@ -11,6 +11,8 @@ type Props = {
 	onToggleClickThrough: () => void;
 	settingsOpen: boolean;
 	onOpenSettings: () => void;
+	refOpen: boolean;
+	onOpenRef: () => void;
 	onCloseApp: () => void;
 };
 
@@ -22,6 +24,8 @@ export default function OverlayHeader({
 	onToggleClickThrough,
 	settingsOpen,
 	onOpenSettings,
+	refOpen,
+	onOpenRef,
 	onCloseApp,
 }: Props) {
 	// Fechar pede dois cliques: o primeiro vira "?" por 3 s.
@@ -55,6 +59,18 @@ export default function OverlayHeader({
 					{act.label} · {act.title}
 				</span>
 				<div className="overlayHeaderRight">
+					<button
+						className={`settingsBtn${refOpen ? " settingsBtn--active" : ""}`}
+						data-testid="reference-button"
+						onClick={(e) => {
+							e.currentTarget.blur();
+							onOpenRef();
+						}}
+						title={refOpen ? "Fechar referência" : "Referência: moedas, termos, filtro, item, notas"}
+						data-always-interactive="true"
+					>
+						📖
+					</button>
 					<SettingsButton open={settingsOpen} onClick={onOpenSettings} />
 					<button
 						className={`clickThroughBtn ${clickThrough ? "clickThroughBtn--locked" : ""}`}

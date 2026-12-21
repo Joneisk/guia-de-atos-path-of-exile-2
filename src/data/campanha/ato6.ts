@@ -2,8 +2,7 @@ import type { Act } from "../../types/campaign";
 import { boss, item, opcional, perm, principal } from "./helpers";
 
 // Fontes: docs/pesquisa/ato-6.md
-const livro = perm("+2 pontos (Livro de Especialização)");
-const livroNota = "Fontes divergem: pontos de passiva ou de set de arma.";
+const livro = perm("+2 pontos de set de arma (Livro de Especialização)");
 
 const ato6: Act = {
 	id: "ato6",
@@ -102,8 +101,7 @@ const ato6: Act = {
 				principal("a6-oriana-historia", "Ache a {npc:Oriana} e ouça a história"),
 				boss("a6-oriana-boss", "Mate {boss:Oriana, the Fractured} e leia o livro", {
 					rewards: [livro],
-					unconfirmed: true,
-					note: `O livro cai depois da fala, não na morte. ${livroNota}`,
+					note: "O livro cai depois da fala, não na morte.",
 				}),
 				principal("a6-oriana-saida", "Saia pela parede quebrada: {loc:Domain of the Beast}"),
 			],
@@ -117,7 +115,9 @@ const ato6: Act = {
 			route: "Ignore os raros: têm vida enorme e não servem para nada.",
 			tasks: [
 				principal("a6-domain-membrane", "Abra a {item:Loose Membrane} no fim da área"),
-				opcional("a6-domain-essences", "Duas {item:Essences} no caminho", "pule", [item("Essências")], { unconfirmed: true }),
+				opcional("a6-domain-essences", "Duas {item:Essences} no caminho", "pule", [item("Essências")], {
+					note: "Use as essências no equipamento antes do chefe final.",
+				}),
 			],
 		},
 		{
@@ -131,7 +131,7 @@ const ato6: Act = {
 					note: "3 formas: tenha as 3 resistências no máximo.",
 				}),
 				principal("a6-nexus-loot", "Abra {item:The Beast's Loot} e fale com o {npc:Doryani}"),
-				opcional("a6-nexus-strongboxes", "{item:Strongboxes}", "pule", [item("Loot")], { unconfirmed: true }),
+				opcional("a6-nexus-strongboxes", "{item:Strongboxes} (abra depois do chefe)", "pule", [item("Loot")]),
 			],
 		},
 		{
@@ -143,8 +143,7 @@ const ato6: Act = {
 			tasks: [
 				principal("a6-refuge-doryani", "Fale com o {npc:Doryani}, siga-o escada abaixo e fale de novo", {
 					rewards: [livro],
-					unconfirmed: true,
-					note: `Fácil de perder: leia o livro antes do 1º mapa. ${livroNota}`,
+					note: "Fácil de perder: pegue antes do 1º mapa.",
 				}),
 			],
 		},

@@ -1,11 +1,15 @@
 import type { Task } from "../types/campaign";
 import { renderMarkup } from "../lib/markup";
+import { chefes } from "../data/chefes";
+import BossTips from "./BossTips";
 
 type Props = {
 	task: Task;
 	done: boolean;
 	onToggle: () => void;
 	autocompleteOnLeave: "on" | "off";
+	tipsOpen?: boolean;
+	onToggleTips?: () => void;
 };
 
 const VERDICT_TITLE = {
@@ -13,7 +17,8 @@ const VERDICT_TITLE = {
 	pule: "Pode pular para terminar mais rápido",
 } as const;
 
-export default function TaskRow({ task, done, onToggle, autocompleteOnLeave }: Props) {
+export default function TaskRow({ task, done, onToggle, autocompleteOnLeave, tipsOpen, onToggleTips }: Props) {
+	const bossInfo = chefes[task.id];
 	const optional = task.kind === "opcional";
 	let rowClass = "taskRow";
 	// Com "concluir ao sair" ligado o texto não é riscado: o jogador volta
@@ -21,7 +26,8 @@ export default function TaskRow({ task, done, onToggle, autocompleteOnLeave }: P
 	if (done && autocompleteOnLeave !== "on") rowClass += " taskRow--done";
 	if (optional) rowClass += " taskRow--optional";
 	const bullet = autocompleteOnLeave === "on";
-	const hasChips = (optional && task.verdict) || (task.rewards && task.rewards.length > 0) || task.unconfirmed;
+	const hasChips =
+		(optional && task.verdict) || (task.rewards && task.rewards.length > 0) || task.unconfirmed || bossInfo;
 
 	return (
 		<div className="taskGroup" data-testid={optional ? "optional-task" : "main-task"}>
@@ -63,6 +69,20 @@ export default function TaskRow({ task, done, onToggle, autocompleteOnLeave }: P
 									{reward.text}
 								</span>
 							))}
+							{bossInfo && (
+								<button
+									className={`chip chip--tips${tipsOpen ? " chip--tipsOpen" : ""}`}
+									data-testid="boss-tips-button"
+									title="Como vencer este chefe"
+									onClick={(e) => {
+										e.stopPropagation();
+										e.currentTarget.blur();
+										onToggleTips?.();
+									}}
+								>
+									dicas
+								</button>
+							)}
 							{task.unconfirmed && (
 								<span className="chip chip--unconfirmed" title="Não confirmado">
 									?
@@ -71,6 +91,7 @@ export default function TaskRow({ task, done, onToggle, autocompleteOnLeave }: P
 						</div>
 					)}
 					{task.note && <span className="taskNote">{task.note}</span>}
+					{bossInfo && tipsOpen && <BossTips info={bossInfo} />}
 				</div>
 			</div>
 		</div>

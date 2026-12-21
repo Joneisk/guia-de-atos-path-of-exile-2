@@ -13,6 +13,10 @@ export const KEYS = {
 	learnedNames: `${STORAGE_PREFIX}nomes-aprendidos`,
 	warnings: `${STORAGE_PREFIX}avisos`,
 	lastPlayer: `${STORAGE_PREFIX}ultimo-personagem-do-log`,
+	itemWatch: `${STORAGE_PREFIX}explicar-item`,
+	tipsSeen: `${STORAGE_PREFIX}dicas-vistas`,
+	displayNames: `${STORAGE_PREFIX}nomes-exibidos`,
+	welcomed: `${STORAGE_PREFIX}boas-vindas`,
 } as const;
 
 export function progressKey(character: string): string {
@@ -25,6 +29,10 @@ export function zoneByActKey(character: string): string {
 
 export function deathsKey(character: string): string {
 	return `${STORAGE_PREFIX}mortes:${character}`;
+}
+
+export function notesKey(character: string): string {
+	return `${STORAGE_PREFIX}notas:${character}`;
 }
 
 export function loadJson<T>(key: string, fallback: T): T {

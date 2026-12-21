@@ -195,8 +195,7 @@ const ato2: Act = {
 			tasks: [
 				principal("a2-valley-seals", "Ache os 3 {item:Ancient Seals} (pelas bordas)"),
 				opcional("a2-valley-altar", "Ache o {item:Medallion} e ponha as 2 relíquias no altar", "vale", [perm("+1 espaço de Charm")], {
-					unconfirmed: true,
-					note: "Escolha também +30% cargas ou +30% duração de Charm.",
+					note: "Escolha também +30% cargas ou +30% duração de Charm (dá para trocar depois no altar).",
 				}),
 				principal("a2-valley-grotto", "Entre em {loc:The Titan Grotto}"),
 			],

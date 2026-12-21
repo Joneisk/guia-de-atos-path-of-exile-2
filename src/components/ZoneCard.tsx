@@ -1,19 +1,35 @@
 import type { Task, Zone } from "../types/campaign";
 import { zoneDisplayName } from "../lib/zoneDisplay";
 import TaskRow from "./TaskRow";
+import { dicasPrimeiraVez } from "../data/referencia";
 
 type Props = {
 	zone: Zone;
 	completed: Record<string, boolean>;
 	deaths: number;
+	openTips: string | null; // id da tarefa de chefe com a ficha aberta
+	onToggleTips: (taskId: string) => void;
+	tipDismissed: boolean;
+	onDismissTip: () => void;
 	onToggleTask: (taskId: string) => void;
 	autocompleteOnLeave: "on" | "off";
 };
 
-export default function ZoneCard({ zone, completed, deaths, onToggleTask, autocompleteOnLeave }: Props) {
+export default function ZoneCard({
+	zone,
+	completed,
+	deaths,
+	openTips,
+	onToggleTips,
+	tipDismissed,
+	onDismissTip,
+	onToggleTask,
+	autocompleteOnLeave,
+}: Props) {
+	const firstTip = tipDismissed ? undefined : dicasPrimeiraVez[zone.id];
 	const main = zone.tasks.filter((t) => t.kind === "principal");
 	const optional = zone.tasks.filter((t) => t.kind === "opcional");
-	const showEnglish = zone.namePt !== undefined && zone.namePt !== zone.name;
+	const showEnglish = zoneDisplayName(zone) !== zone.name;
 
 	const row = (task: Task) => (
 		<TaskRow
@@ -22,6 +38,8 @@ export default function ZoneCard({ zone, completed, deaths, onToggleTask, autoco
 			done={Boolean(completed[task.id])}
 			onToggle={() => onToggleTask(task.id)}
 			autocompleteOnLeave={autocompleteOnLeave}
+			tipsOpen={openTips === task.id}
+			onToggleTips={() => onToggleTips(task.id)}
 		/>
 	);
 
@@ -43,6 +61,14 @@ export default function ZoneCard({ zone, completed, deaths, onToggleTask, autoco
 					)}
 				</div>
 				{zone.route && <p className="zoneRoute">{zone.route}</p>}
+				{firstTip && (
+					<div className="firstTip" data-testid="first-tip">
+						<span>{firstTip}</span>
+						<button className="learnBanner__close" onClick={onDismissTip} title="Entendi" data-always-interactive="true">
+							✕
+						</button>
+					</div>
+				)}
 			</header>
 
 			<div className="taskList">{main.map(row)}</div>

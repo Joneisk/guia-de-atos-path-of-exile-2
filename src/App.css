@@ -1126,3 +1126,196 @@ textarea:focus-visible {
 	flex-direction: column;
 	gap: 2px;
 }
+
+/* ── Ficha do chefe ───────────────────────────────────────── */
+.chip--tips {
+	cursor: pointer;
+	color: var(--text-npc);
+	border: 1px solid rgba(107, 158, 214, 0.38);
+	background: transparent;
+	font-family: inherit;
+}
+
+.chip--tipsOpen {
+	background: rgba(107, 158, 214, 0.15);
+}
+
+.bossTips {
+	margin-top: 4px;
+	padding: 6px 8px;
+	border-left: 2px solid var(--text-boss);
+	background: rgba(212, 68, 68, 0.07);
+	border-radius: var(--radius-sm);
+	font-size: var(--font-xs);
+	color: var(--text-body);
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	cursor: default;
+}
+
+.bossTips__dano {
+	color: var(--text-gold);
+}
+
+.bossTips__title {
+	color: var(--text-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	font-size: 9px;
+	margin-top: 2px;
+}
+
+.bossTips__list {
+	margin: 0;
+	padding-left: 14px;
+}
+
+.bossTips__list li {
+	margin: 1px 0;
+}
+
+/* ── Dica de primeira vez ─────────────────────────────────── */
+.firstTip {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	margin-top: 6px;
+	padding: 4px 6px;
+	font-size: var(--font-xs);
+	color: var(--text-body);
+	background: rgba(107, 158, 214, 0.1);
+	border-left: 2px solid var(--text-npc);
+	border-radius: var(--radius-sm);
+}
+
+.firstTip span {
+	flex: 1;
+}
+
+/* ── Referência ───────────────────────────────────────────── */
+.refTabs {
+	display: flex;
+	gap: 2px;
+	border-bottom: 1px solid var(--border-subtle);
+}
+
+.refTab {
+	flex: 1;
+	padding: 4px 0;
+	font-size: var(--font-xs);
+	color: var(--text-muted);
+	background: none;
+	border: none;
+	border-bottom: 2px solid transparent;
+	cursor: pointer;
+	font-family: inherit;
+}
+
+.refTab--active {
+	color: var(--text-gold);
+	border-bottom-color: var(--accent-bronze);
+}
+
+.refList {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	max-height: 420px;
+	overflow-y: auto;
+}
+
+.refItem {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.refItem__name {
+	font-size: var(--font-sm);
+	color: var(--text-gold);
+	font-weight: 600;
+}
+
+.refItem__text {
+	font-size: var(--font-xs);
+	color: var(--text-body);
+}
+
+.refItem__hint {
+	font-size: var(--font-xs);
+	color: var(--text-muted);
+	font-style: italic;
+}
+
+.refNotes {
+	font-family: inherit;
+}
+
+/* ── Item explicado ───────────────────────────────────────── */
+.itemPanel {
+	margin: 6px 10px 6px;
+	padding: 6px 8px;
+	background: var(--bg-panel);
+	border: 1px solid var(--border-gold);
+	border-radius: var(--radius-sm);
+	font-size: var(--font-xs);
+	color: var(--text-body);
+}
+
+.itemPanel__head {
+	display: flex;
+	justify-content: space-between;
+	gap: 6px;
+}
+
+.itemPanel__name {
+	color: var(--text-gold-bright);
+	font-size: var(--font-sm);
+	font-weight: 600;
+}
+
+.itemPanel__meta {
+	color: var(--text-muted);
+}
+
+.itemPanel__verdict {
+	margin: 4px 0;
+	color: var(--perm);
+}
+
+.itemPanel__mods {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+
+.itemMod {
+	display: flex;
+	flex-direction: column;
+	padding-left: 6px;
+	border-left: 2px solid var(--border-subtle);
+}
+
+.itemMod--alta {
+	border-left-color: var(--vale);
+}
+
+.itemMod--media {
+	border-left-color: var(--text-npc);
+}
+
+.itemMod__line {
+	color: var(--text-body);
+}
+
+.itemMod__explain {
+	color: var(--text-muted);
+}
+
+.itemMod--alta .itemMod__explain b {
+	color: var(--vale);
+}

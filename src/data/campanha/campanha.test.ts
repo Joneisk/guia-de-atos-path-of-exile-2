@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { validateGuide } from "../../lib/validateGuide";
 import { campaign } from "./index";
+import { chefes } from "../chefes";
+import { dicasPrimeiraVez } from "../referencia";
 
 describe("dados da campanha", () => {
 	it.each(campaign)("$id passa no validador", (act) => {
@@ -51,5 +53,19 @@ describe("dados da campanha", () => {
 
 	it("tem os atos prontos, em ordem", () => {
 		expect(campaign.map((a) => a.id)).toEqual(["ato1", "ato2", "ato3", "ato4", "ato5", "ato6"]);
+	});
+});
+
+
+describe("conteúdo de consulta aponta para dados que existem", () => {
+	const taskIds = new Set(campaign.flatMap((a) => a.zones.flatMap((z) => z.tasks.map((t) => t.id))));
+	const zoneIds = new Set(campaign.flatMap((a) => a.zones.map((z) => z.id)));
+
+	it("cada ficha de chefe é de uma tarefa de chefe", () => {
+		for (const id of Object.keys(chefes)) expect(taskIds.has(id), id).toBe(true);
+	});
+
+	it("cada dica de primeira vez é de uma zona", () => {
+		for (const id of Object.keys(dicasPrimeiraVez)) expect(zoneIds.has(id), id).toBe(true);
 	});
 });

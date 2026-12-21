@@ -162,3 +162,9 @@
   > tip: <<Phase 2>> Lightning and fire: beams, flamethrower, and the two Rings of Destruction. Cap lightning first, then fire.
   > change: <<Hotfixed since launch>> Phase 2 damage was lowered, attacks that ignored dodge roll were fixed (1.0.0), and his beams and slam track you less (1.0.0c). Early advice about this fight may be out of date.
 - Watch {npc:Oriana} and the Beast → Act VI starts in {loc:All That Remains} ← Act IV Index Act VI →
+
+
+## Conferência de 21/12/2026
+
+- **Livro de Especialização:** dá **2 pontos de passiva de set de arma**. Confirmado pela poe2wiki (página Book of Specialisation), poe2db e game8. O guia agora mostra "+2 pontos de set de arma" e tirou o "?".
+- Fonte do Ato 5: conquestcapped.com/guides/path-of-exile-2/act-5 (tabela de recompensas: Thrax/Cedrus e Armando dão +2 pontos de set de arma).

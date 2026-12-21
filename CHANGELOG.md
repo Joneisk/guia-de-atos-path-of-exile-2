@@ -2,6 +2,20 @@
 
 Mudanças do Guia Campanha PoE2. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.2.0] — 2026-12-21
+
+### Adicionado
+- Fichas dos 6 chefes de ato (botão **dicas**): dano, preparo e golpes que mais matam. Abre sozinha ao morrer na área do chefe.
+- Botão 📖 **Referência**: moedas, termos, filtro de loot (FilterBlade e pasta de filtros), explicador de item e notas por personagem.
+- Explicador de item: lê o item que o jogador copia com Ctrl+C e explica os modificadores em português (desligado por padrão).
+- Dicas de primeira vez em áreas-chave e aviso da penalidade de resistência ao entrar num ato novo.
+- Nomes das áreas em português, aprendidos do log do próprio jogo.
+- Mensagem de boas-vindas na primeira abertura.
+
+### Corrigido
+- Livro de Especialização (Atos 5 e 6) e recompensa final do Doryani: confirmados como +2 pontos de set de arma.
+- Altar do Valley of the Titans, essências e strongboxes do Ato 6: confirmados.
+
 ## [1.1.0] — 2026-12-21
 
 ### Corrigido

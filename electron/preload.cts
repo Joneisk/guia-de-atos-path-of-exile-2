@@ -47,6 +47,16 @@ contextBridge.exposeInMainWorld("overlay", {
 			ipcRenderer.removeListener("overlay:death", handler);
 		};
 	},
+	setItemWatch: (enabled: boolean) => ipcRenderer.send("overlay:set-item-watch", enabled),
+	onItemText: (cb: (text: string) => void) => {
+		const handler = (_event: unknown, text: string) => cb(text);
+		ipcRenderer.on("overlay:item-text", handler);
+		return () => {
+			ipcRenderer.removeListener("overlay:item-text", handler);
+		};
+	},
+	openUrl: (url: string) => ipcRenderer.send("overlay:open-url", url),
+	openFilterFolder: () => ipcRenderer.invoke("overlay:open-filter-folder"),
 	onSceneCleared: (cb: (kind: string) => void) => {
 		const handler = (_event: unknown, kind: string) => cb(kind);
 		ipcRenderer.on("overlay:scene-cleared", handler);

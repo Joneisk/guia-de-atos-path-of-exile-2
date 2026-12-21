@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClientLogTail } from "./clientLogTail.js";
+import { createClipboardWatch } from "./clipboardWatch.js";
 import { OVERLAY_WIDTH, fitHeight } from "./windowSize.js";
 import { createFocusWatcher } from "./focusWatcher.js";
 
@@ -318,6 +319,8 @@ app.whenReady().then(() => {
 	});
 	logTail.start();
 
+	const clipboardWatch = createClipboardWatch(() => win);
+
 	globalShortcut.register("CommandOrControl+Shift+X", () => {
 		if (!win) return;
 
@@ -374,7 +377,33 @@ app.whenReady().then(() => {
 		focusWatcher.setEnabled(Boolean(enabled));
 	});
 
+	ipcMain.on("overlay:set-item-watch", (_event, enabled: boolean) => {
+		clipboardWatch.setEnabled(Boolean(enabled));
+	});
+
+	// Só abre os sites fixos abaixo (nada vindo de texto de fora).
+	const ALLOWED_URL = /^https:\/\/(www\.)?(filterblade\.xyz|pathofexile\.com|conquestcapped\.com|expcarry\.com|poe-vault\.com|maxroll\.gg|mobalytics\.gg|poe\.ninja|pobb\.in)(\/|$)/;
+	ipcMain.on("overlay:open-url", (_event, url: string) => {
+		if (typeof url === "string" && ALLOWED_URL.test(url)) void shell.openExternal(url);
+	});
+
+	// Pasta onde o jogo procura filtros de loot (Documentos\My Games\Path of Exile 2).
+	ipcMain.handle("overlay:open-filter-folder", async () => {
+		const docs = app.getPath("documents");
+		const home = app.getPath("home");
+		const candidates = [
+			path.join(docs, "My Games", "Path of Exile 2"),
+			path.join(home, "OneDrive", "Documents", "My Games", "Path of Exile 2"),
+			path.join(home, "OneDrive", "Documentos", "My Games", "Path of Exile 2"),
+		];
+		const found = candidates.find((p) => fs.existsSync(p));
+		if (!found) return null;
+		await shell.openPath(found);
+		return found;
+	});
+
 	ipcMain.on("overlay:close-app", () => {
+		clipboardWatch.dispose();
 		focusWatcher.dispose();
 		app.quit();
 	});

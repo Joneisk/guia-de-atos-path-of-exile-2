@@ -203,6 +203,7 @@ try {
 	// 8b) Nível do personagem fora da faixa → aviso pequeno no cabeçalho.
 	appendLog(": Joneisk (Monk) is now level 20");
 	appendLog('Generating level 34 area "G4_3_1" with seed 5');
+	appendLog("[SCENE] Set Source [Ilha Whakapanu]");
 	const levelChip = page.getByTestId("level-warning");
 	try {
 		await levelChip.waitFor({ timeout: 5_000 });
@@ -246,6 +247,54 @@ try {
 	}
 	check(!(await levelChip.isVisible()), "nível dentro da faixa some o aviso de nível");
 	await page.screenshot({ path: path.join(outDir, "e2e-avisos.png") });
+
+	// 8e) Nome aprendido do log (cliente em português) aparece no guia.
+	await page.getByTestId("zone-prev").click();
+	await sleep(300);
+	const ptTitle = (await title.textContent())?.trim();
+	check(ptTitle === "Ilha Whakapanu", `nome em português aprendido do log (veio: ${ptTitle})`);
+	await page.getByTestId("zone-next").click();
+
+	// 8f) Ficha do chefe de ato: botão "dicas" abre e fecha.
+	await page.getByTestId("act-tab-ato1").click();
+	const dots1 = page.getByTestId("zone-dot");
+	const tipsBtn = page.getByTestId("boss-tips-button");
+	for (let i = (await dots1.count()) - 1; i >= 0; i--) {
+		await dots1.nth(i).click();
+		if ((await tipsBtn.count()) > 0) break;
+	}
+	check((await tipsBtn.count()) === 1, "chefe do Ato 1 tem botão de dicas");
+	await tipsBtn.click();
+	check(await page.getByTestId("boss-tips").isVisible(), "ficha do Geonor abre");
+	await page.screenshot({ path: path.join(outDir, "e2e-chefe.png") });
+	await tipsBtn.click();
+	check(!(await page.getByTestId("boss-tips").isVisible()), "ficha fecha no segundo clique");
+
+	// 8g) Referência: abas e explicador de item (Ctrl+C do jogador simulado).
+	await page.getByTestId("reference-button").click();
+	check(await page.getByTestId("reference-panel").isVisible(), "painel de referência abre");
+	for (const t of ["termos", "filtro", "notas", "item"]) await page.getByTestId(`ref-tab-${t}`).click();
+	await page.screenshot({ path: path.join(outDir, "e2e-referencia.png") });
+	await app.evaluate(({ clipboard }) => clipboard.writeText("Item Class: Boots\nRarity: Rare\nAntes\n--------\n+10 to maximum Life"));
+	await page.getByTestId("item-watch-toggle").check();
+	await sleep(1_200);
+	check(!(await page.getByTestId("item-panel").isVisible()), "o que já estava copiado antes de ligar não aparece");
+	await app.evaluate(({ clipboard }) =>
+		clipboard.writeText(
+			"Item Class: Boots\nRarity: Rare\nDoom Stride\nLeather Shoes\n--------\n+38 to maximum Life\n+21% to Fire Resistance\n20% increased Movement Speed"
+		)
+	);
+	try {
+		await page.getByTestId("item-panel").waitFor({ timeout: 3_000 });
+		const v = (await page.getByTestId("item-verdict").textContent())?.trim();
+		check(v === "Muito bom para a campanha", `item copiado é explicado (veio: ${v})`);
+	} catch {
+		check(false, "item copiado é explicado");
+	}
+	await page.getByTestId("reference-button").click();
+	await page.screenshot({ path: path.join(outDir, "e2e-item.png") });
+	await page.getByTestId("item-watch-toggle").count(); // painel fechado: nada a fazer
+	await page.evaluate(() => localStorage.setItem("guia-poe2-explicar-item", "off"));
 
 	// 9) Sem pasta salva (achada sozinha), o app ainda pede a releitura do log ao abrir.
 	const restartsBefore = tailRestarts();
