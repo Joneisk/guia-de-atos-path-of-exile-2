@@ -1,10 +1,12 @@
 import { useRef, useState } from "react";
 import type { Act } from "../types/campaign";
+import type { LevelStatus } from "../lib/levelCheck";
 import SettingsButton from "./SettingsButton";
 
 type Props = {
 	act: Act;
 	perm: { done: number; total: number };
+	levelWarning: (LevelStatus & { player: number; area: number }) | null;
 	clickThrough: boolean;
 	onToggleClickThrough: () => void;
 	settingsOpen: boolean;
@@ -15,6 +17,7 @@ type Props = {
 export default function OverlayHeader({
 	act,
 	perm,
+	levelWarning,
 	clickThrough,
 	onToggleClickThrough,
 	settingsOpen,
@@ -86,6 +89,19 @@ export default function OverlayHeader({
 				>
 					Bônus permanentes: {perm.done}/{perm.total}
 				</span>
+				{levelWarning && (
+					<span
+						className={`levelChip levelChip--${levelWarning.kind}`}
+						data-testid="level-warning"
+						title={
+							levelWarning.kind === "baixo"
+								? "Área bem acima do seu nível: perigo e menos XP. Vale farmar um pouco antes."
+								: "Área bem abaixo do seu nível: menos XP. Pode seguir sem limpar tudo."
+						}
+					>
+						Nv {levelWarning.player} · área {levelWarning.area}
+					</span>
+				)}
 				<button
 					className="overlayHint overlayHintBtn"
 					onClick={(e) => {
@@ -95,7 +111,7 @@ export default function OverlayHeader({
 					title="Esconder / mostrar o overlay (Ctrl+Shift+H)"
 					data-always-interactive="true"
 				>
-					Esconder (Ctrl+Shift+H)
+					{levelWarning ? "Esconder" : "Esconder (Ctrl+Shift+H)"}
 				</button>
 			</div>
 		</div>

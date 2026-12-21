@@ -197,6 +197,56 @@ try {
 	}
 	await page.mouse.move(0, 0);
 
+	// Fecha o aviso da troca de ato (a volta do Ato 1 para o Ato 4 acima).
+	if (await page.getByTestId("notice-bar").isVisible()) await page.locator('[data-testid="notice-bar"] button').click();
+
+	// 8b) Nível do personagem fora da faixa → aviso pequeno no cabeçalho.
+	appendLog(": Joneisk (Monk) is now level 20");
+	appendLog('Generating level 34 area "G4_3_1" with seed 5');
+	const levelChip = page.getByTestId("level-warning");
+	try {
+		await levelChip.waitFor({ timeout: 5_000 });
+		const txt = (await levelChip.textContent())?.trim();
+		check(txt === "Nv 20 · área 34", `aviso de nível aparece (veio: ${txt})`);
+		await page.screenshot({ path: path.join(outDir, "e2e-nivel.png") });
+	} catch {
+		check(false, "aviso de nível aparece");
+	}
+
+	// 8c) Morte do personagem conta na área atual; morte de outro jogador não.
+	appendLog(": Fulano has been slain.");
+	appendLog(": Joneisk has been slain.");
+	try {
+		await page.getByTestId("zone-deaths").waitFor({ timeout: 5_000 });
+		const txt = (await page.getByTestId("zone-deaths").textContent())?.trim();
+		check(txt === "☠ 1", `contador de mortes da área (veio: ${txt})`);
+	} catch {
+		check(false, "contador de mortes da área aparece");
+	}
+
+	// 8d) Linha escrita em duas partes (o jogo grava aos poucos) e opcional VALE
+	// esquecido na área que ficou para trás → aviso curto.
+	appendLog(": Joneisk (Monk) is now level 33");
+	seq += 1;
+	const half = `2026/12/20 10:00:${String(seq).padStart(2, "0")} 1234567 abcdef [INFO Client 4242] Generating level 35 ar`;
+	fs.appendFileSync(logPath, half);
+	await sleep(1_200);
+	fs.appendFileSync(logPath, 'ea "G4_3_2" with seed 6\r\n');
+	try {
+		await page.waitForFunction(
+			() => document.querySelector('[data-testid="zone-title"]')?.textContent?.trim() === "Singing Caverns",
+			null,
+			{ timeout: 5_000 }
+		);
+		await page.getByTestId("notice-bar").waitFor({ timeout: 2_000 });
+		const txt = (await page.getByTestId("notice-bar").textContent()) ?? "";
+		check(/Ficou para trás/.test(txt) && /Great White One/.test(txt), `aviso de bônus esquecido (veio: ${txt.trim()})`);
+	} catch {
+		check(false, "linha em duas partes troca a área e mostra o aviso de bônus esquecido");
+	}
+	check(!(await levelChip.isVisible()), "nível dentro da faixa some o aviso de nível");
+	await page.screenshot({ path: path.join(outDir, "e2e-avisos.png") });
+
 	// 9) Sem pasta salva (achada sozinha), o app ainda pede a releitura do log ao abrir.
 	const restartsBefore = tailRestarts();
 	await page.evaluate(() => localStorage.removeItem("guia-poe2-client-log-path"));

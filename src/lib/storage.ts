@@ -10,6 +10,9 @@ export const KEYS = {
 	focusTrack: `${STORAGE_PREFIX}focus-track`,
 	clientLogPath: `${STORAGE_PREFIX}client-log-path`,
 	learnedAreas: `${STORAGE_PREFIX}areas-aprendidas`,
+	learnedNames: `${STORAGE_PREFIX}nomes-aprendidos`,
+	warnings: `${STORAGE_PREFIX}avisos`,
+	lastPlayer: `${STORAGE_PREFIX}ultimo-personagem-do-log`,
 } as const;
 
 export function progressKey(character: string): string {
@@ -18,6 +21,10 @@ export function progressKey(character: string): string {
 
 export function zoneByActKey(character: string): string {
 	return `${STORAGE_PREFIX}zona-por-ato:${character}`;
+}
+
+export function deathsKey(character: string): string {
+	return `${STORAGE_PREFIX}mortes:${character}`;
 }
 
 export function loadJson<T>(key: string, fallback: T): T {

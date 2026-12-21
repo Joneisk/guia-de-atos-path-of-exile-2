@@ -5,11 +5,12 @@ import TaskRow from "./TaskRow";
 type Props = {
 	zone: Zone;
 	completed: Record<string, boolean>;
+	deaths: number;
 	onToggleTask: (taskId: string) => void;
 	autocompleteOnLeave: "on" | "off";
 };
 
-export default function ZoneCard({ zone, completed, onToggleTask, autocompleteOnLeave }: Props) {
+export default function ZoneCard({ zone, completed, deaths, onToggleTask, autocompleteOnLeave }: Props) {
 	const main = zone.tasks.filter((t) => t.kind === "principal");
 	const optional = zone.tasks.filter((t) => t.kind === "opcional");
 	const showEnglish = zone.namePt !== undefined && zone.namePt !== zone.name;
@@ -35,6 +36,11 @@ export default function ZoneCard({ zone, completed, onToggleTask, autocompleteOn
 					{zone.level && <span className="zoneBadge">Nível {zone.level}</span>}
 					{zone.town && <span className="zoneBadge zoneBadge--town">Cidade</span>}
 					{zone.waypoint && <span className="zoneBadge zoneBadge--waypoint">Waypoint</span>}
+					{deaths > 0 && (
+						<span className="zoneBadge zoneBadge--deaths" data-testid="zone-deaths" title="Mortes nesta área">
+							☠ {deaths}
+						</span>
+					)}
 				</div>
 				{zone.route && <p className="zoneRoute">{zone.route}</p>}
 			</header>

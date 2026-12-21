@@ -42,10 +42,22 @@ O botão ◎/⊘ no canto também liga e desliga o "clique atravessa", e continu
 - **Até aqui** marca o caminho principal de todas as áreas anteriores (para quem começou a usar no meio da campanha).
 - Em **Configurações**: personagens (cada um com o próprio progresso), detectar área automaticamente, esconder quando o jogo não estiver em foco, exportar/importar progresso e as áreas aprendidas.
 
+### Avisos
+
+Ficam escondidos enquanto está tudo certo e só aparecem quando ajudam. Dá para desligar em **⚙ Configurações → Avisos**.
+
+- **Nível fora da faixa**: um selo pequeno no cabeçalho (`Nv 20 · área 34`). Laranja = a área está forte demais para o personagem (perigo e menos XP); azul = fraca demais (menos XP). Dentro da faixa sem penalidade, ⌊3 + nível/16⌋ níveis, nada aparece. Cidade não conta.
+- **Bônus que ficou para trás**: ao seguir adiante deixando um opcional **VALE** sem marcar, uma linha avisa por 12 s, por exemplo "Ficou para trás em Clearfell: Beira of the Rotten Pack → +10% res. a frio".
+- **Resumo do ato**: ao entrar no ato seguinte, quantos bônus permanentes do ato você pegou e quantas vezes morreu.
+- **Mortes**: o cartão da área mostra ☠ com o número de mortes ali (só aparece se você morreu). Mortes de outros jogadores do grupo não contam.
+
+O nível e as mortes vêm das linhas `… is now level N` e `… has been slain.` do `Client.txt`.
+
 ### Troca de área sozinha
 
 - Foi pegar um waypoint e voltou, ou voltou à cidade no meio de uma área? O overlay volta para a visita certa e **não** marca a área como feita.
 - Com **concluir ao sair** ligado, a área é marcada quando você segue adiante, inclusive a que ficou para trás quando você passou pela cidade.
+- Com o jogo em português, o overlay aprende sozinho o nome de cada área na primeira vez que vê o ID dela. Assim, quando o jogo volta a uma área já aberta e o log traz só o nome, o overlay troca do mesmo jeito.
 - Se ele escolher a visita errada de uma área repetida (cidade, Grelwood…), clique no ponto certo da faixa: a detecção passa a seguir dali. As setas Anterior/Próxima só folheiam o guia.
 
 ### Área desconhecida

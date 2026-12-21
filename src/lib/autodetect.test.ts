@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Act } from "../types/campaign";
 import { buildZoneIndex, type ZoneHit } from "./zoneResolve";
-import { NAME_IGNORE_MS, detectAreaId, detectName } from "./autodetect";
+import { NAME_IGNORE_MS, detectAreaId, detectName, learnNameFor } from "./autodetect";
 
 const t = (id: string) => ({ id, text: id, kind: "principal" as const });
 const acts: Act[] = [
@@ -58,5 +58,18 @@ describe("detectName", () => {
 	});
 	it("nome desconhecido não faz nada", () => {
 		expect(detectName(index, "Nome Que Não Existe", 10_000, 0)).toEqual({ action: "ignore" });
+	});
+});
+
+describe("nomes aprendidos (cliente em português)", () => {
+	it("nome em português visto logo depois do ID vira atalho para a área", () => {
+		const learned = learnNameFor("Margem do Rio", "G1_1", 1_000, 0);
+		expect(learned).toEqual(["margemdorio", "G1_1"]);
+		const det = detectName(index, "Margem do Rio", 60_000, 0, { margemdorio: "G1_1" });
+		expect(det.action).toBe("enter");
+	});
+
+	it("nome que chega muito depois do ID não é aprendido", () => {
+		expect(learnNameFor("Margem do Rio", "G1_1", 10_000, 0)).toBeNull();
 	});
 });

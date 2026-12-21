@@ -346,6 +346,11 @@ textarea:focus-visible {
 	color: var(--text-npc);
 }
 
+.zoneBadge--deaths {
+	border-color: rgba(212, 68, 68, 0.38);
+	color: #d98080;
+}
+
 .zoneBadge--waypoint {
 	border-color: rgba(107, 158, 214, 0.38);
 	color: var(--text-npc);
@@ -1080,4 +1085,44 @@ textarea:focus-visible {
 
 .appError__reload {
 	cursor: pointer;
+}
+
+/* ── Aviso de nível (só aparece fora da faixa) ───────────── */
+.levelChip {
+	font-size: var(--font-xs);
+	padding: 0 5px;
+	border-radius: var(--radius-sm);
+	white-space: nowrap;
+	letter-spacing: 0.02em;
+}
+
+.levelChip--baixo {
+	color: #f0a070;
+	background: rgba(212, 100, 60, 0.18);
+}
+
+.levelChip--alto {
+	color: var(--text-npc);
+	background: rgba(107, 158, 214, 0.14);
+}
+
+/* ── Aviso curto (some sozinho) ───────────────────────────── */
+.noticeBar {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	padding: 5px 8px;
+	margin: 6px 10px 6px;
+	border-left: 2px solid var(--perm);
+	background: rgba(232, 192, 96, 0.1);
+	border-radius: var(--radius-sm);
+	font-size: var(--font-xs);
+	color: var(--text-body);
+}
+
+.noticeBar__body {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
 }

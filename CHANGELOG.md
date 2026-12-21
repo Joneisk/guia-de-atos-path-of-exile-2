@@ -2,6 +2,22 @@
 
 Mudanças do Guia Campanha PoE2. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.1.0] — 2026-12-21
+
+### Corrigido
+- No Windows, algumas áreas demoravam a trocar ou ficavam atrasadas. O app agora lê o `Client.txt` abrindo o arquivo a cada 0,4 s, em vez de esperar o Windows atualizar o tamanho dele (o que só acontece de tempos em tempos enquanto o jogo escreve).
+- Linhas gravadas pelo jogo em duas partes não se perdem mais.
+- Com o jogo em português, voltar a uma área já aberta (quando o log traz só o nome) também troca a área: o overlay aprende o nome de cada área ao ver o ID dela.
+
+### Adicionado
+- Selo de nível no cabeçalho, só quando a área está fora da faixa de XP do personagem.
+- Aviso curto de opcional **VALE** que ficou para trás ao seguir adiante, e resumo do ato ao entrar no próximo.
+- Contador de mortes por área (☠ no cartão, só quando há mortes).
+- Opção **Avisos** nas Configurações para desligar tudo isso.
+
+### Removido
+- Plano antigo "buff mirror" (lia a tela) foi arquivado: está fora do escopo do projeto.
+
 ## [1.0.1] — 2026-12-20
 
 ### Corrigido

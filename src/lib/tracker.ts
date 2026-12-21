@@ -18,6 +18,7 @@ export type Step = {
 	target: ZoneHit | null; // null = ficou onde estava
 	mark: string[];
 	unmark: string[];
+	left: ZoneHit[]; // áreas deixadas para trás de vez (o jogador seguiu adiante)
 };
 
 const TRAIL_MAX = 20;
@@ -96,7 +97,7 @@ export function enterArea(
 ): Step {
 	const target = chooseVisit(acts, candidates, state, completed);
 	const cur = state.trail[state.trail.length - 1];
-	if (!target || same(target, cur)) return { state, target, mark: [], unmark: [] };
+	if (!target || same(target, cur)) return { state, target, mark: [], unmark: [], left: [] };
 
 	const order = makeOrder(acts);
 	const zoneAt = (h: ZoneHit) => acts.find((a) => a.id === h.actId)?.zones[h.zoneIndex];
@@ -118,10 +119,13 @@ export function enterArea(
 	};
 
 	let leftBehind = state.leftBehind;
+	const left: ZoneHit[] = [];
 	if (forward) {
 		if (autocomplete) markZone(cur);
+		left.push(cur);
 		if (leftBehind && order(target) > order(leftBehind)) {
 			if (autocomplete) markZone(leftBehind);
+			if (!same(leftBehind, cur)) left.push(leftBehind);
 			leftBehind = null;
 		} else if (leftBehind && same(target, leftBehind)) {
 			leftBehind = null;
@@ -142,5 +146,6 @@ export function enterArea(
 		target,
 		mark: mark.filter((id) => !unmark.includes(id)),
 		unmark,
+		left,
 	};
 }

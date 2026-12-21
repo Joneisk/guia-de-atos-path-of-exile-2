@@ -206,3 +206,17 @@ describe("enterArea: opções e correções", () => {
 		expect(allDone(r.completed, mainIds("a1-grelwood"))).toBe(true);
 	});
 });
+
+describe("enterArea: áreas deixadas para trás", () => {
+	it("seguir adiante devolve a área anterior; voltar à cidade não", () => {
+		const start = hitOf("a1-clearfell");
+		const state = initialTracker(start);
+		const done = doneBefore("a1-clearfell");
+		const town = resolveAreaId(index, {}, "G1_town");
+		const back = enterArea(campaign, state, town, done, true);
+		expect(back.left).toEqual([]);
+		const grelwood = resolveAreaId(index, {}, "G1_4");
+		const fwd = enterArea(campaign, back.state, grelwood, done, true);
+		expect(fwd.left.map(zoneIdOf)).toContain("a1-clearfell");
+	});
+});

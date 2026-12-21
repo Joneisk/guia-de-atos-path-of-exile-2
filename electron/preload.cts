@@ -26,11 +26,25 @@ contextBridge.exposeInMainWorld("overlay", {
 			ipcRenderer.removeListener("overlay:zone-entered", handler);
 		};
 	},
-	onAreaId: (cb: (id: string) => void) => {
-		const handler = (_event: unknown, id: string) => cb(id);
+	onAreaId: (cb: (id: string, level: number | null) => void) => {
+		const handler = (_event: unknown, id: string, level?: number | null) => cb(id, level ?? null);
 		ipcRenderer.on("overlay:area-id", handler);
 		return () => {
 			ipcRenderer.removeListener("overlay:area-id", handler);
+		};
+	},
+	onLevelUp: (cb: (ev: { name: string; className: string; level: number }) => void) => {
+		const handler = (_event: unknown, ev: { name: string; className: string; level: number }) => cb(ev);
+		ipcRenderer.on("overlay:level-up", handler);
+		return () => {
+			ipcRenderer.removeListener("overlay:level-up", handler);
+		};
+	},
+	onDeath: (cb: (ev: { name: string }) => void) => {
+		const handler = (_event: unknown, ev: { name: string }) => cb(ev);
+		ipcRenderer.on("overlay:death", handler);
+		return () => {
+			ipcRenderer.removeListener("overlay:death", handler);
 		};
 	},
 	onSceneCleared: (cb: (kind: string) => void) => {

@@ -14,6 +14,8 @@ export type DetectedArea = { label: string; at: number; unknown?: boolean };
 type Props = {
 	autodetect: "on" | "off";
 	autocompleteOnLeave: "on" | "off";
+	warnings: "on" | "off";
+	onWarningsChange: (v: "on" | "off") => void;
 	clientLogPath: string;
 	defaultClientLogPath: string;
 	lastDetected: DetectedArea | null;
@@ -40,6 +42,8 @@ const EXPORT_VERSION = 1;
 export default function SettingsPanel({
 	autodetect,
 	autocompleteOnLeave,
+	warnings,
+	onWarningsChange,
 	clientLogPath,
 	defaultClientLogPath,
 	lastDetected,
@@ -262,6 +266,15 @@ export default function SettingsPanel({
 						onChange={(e) => onAutocompleteOnLeaveChange(e.target.checked ? "on" : "off")}
 					/>
 					<span className="settingsLabel">Concluir a área anterior ao entrar na próxima</span>
+				</label>
+				<label className="settingsCheckLabel">
+					<input
+						type="checkbox"
+						className="settingsCheckbox"
+						checked={warnings === "on"}
+						onChange={(e) => onWarningsChange(e.target.checked ? "on" : "off")}
+					/>
+					<span className="settingsLabel">Avisos: nível fora da faixa e bônus que ficaram para trás</span>
 				</label>
 				{lastDetected ? (
 					lastDetected.unknown ? (

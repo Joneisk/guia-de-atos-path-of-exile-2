@@ -1,3 +1,5 @@
+> **Arquivado (21/12/2026).** Este plano lê pixels da tela, e o Guia Campanha PoE2 só usa o `Client.txt`, dados próprios e ações do próprio jogador. Captura de tela está fora do escopo do projeto. Fica guardado só como registro do ExileXP.
+
 # Buff mirror (WeakAuras-style buff duplicator) — design plan
 
 ## Context

@@ -3,21 +3,28 @@ import "./App.css";
 import type { ActId } from "./types/campaign";
 import { campaign } from "./data/campanha";
 import { buildZoneIndex, type ZoneHit } from "./lib/zoneResolve";
-import { detectAreaId, detectName } from "./lib/autodetect";
+import { detectAreaId, detectName, learnNameFor } from "./lib/autodetect";
+import { levelStatus } from "./lib/levelCheck";
+import { missedBonuses, shortTaskLabel } from "./lib/missedBonuses";
 import { enterArea, forgetAutoMarks, initialTracker, placeAt } from "./lib/tracker";
 import { permSummary } from "./lib/permSummary";
 import { isZoneComplete, mainTasks, zoneDisplayName } from "./lib/zoneDisplay";
-import { KEYS, STORAGE_PREFIX, loadJson, progressKey, zoneByActKey } from "./lib/storage";
+import { KEYS, STORAGE_PREFIX, deathsKey, loadJson, progressKey, zoneByActKey } from "./lib/storage";
 import OverlayHeader from "./components/OverlayHeader";
 import SettingsPanel, { type CharacterRecord, type DetectedArea } from "./components/SettingsPanel";
 import ActTabs from "./components/ActTabs";
 import ProgressStrip from "./components/ProgressStrip";
 import ZoneCard from "./components/ZoneCard";
 import ZoneNav from "./components/ZoneNav";
+import NoticeBar from "./components/NoticeBar";
 
 const DEFAULT_CHARACTER_NAME = "Principal";
 // Depois de um ID desconhecido, o próximo clique numa área (em até 60 s) ensina o ID.
 const LEARN_WINDOW_MS = 60_000;
+// Quanto tempo um aviso (bônus esquecido, resumo do ato) fica na tela.
+const NOTICE_MS = 12_000;
+
+type LogPlayer = { name: string; level: number };
 
 const zoneIndex = buildZoneIndex(campaign);
 
@@ -88,6 +95,13 @@ function App() {
 	const [defaultClientLogPath, setDefaultClientLogPath] = useState<string>("");
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [clickThrough, setClickThrough] = useState(false);
+	const [warnings, setWarnings] = useState<"on" | "off">(() => loadOnOff(KEYS.warnings, "on"));
+
+	// ── O que o log diz do personagem ────────────────────────────────────
+	const [logPlayer, setLogPlayer] = useState<LogPlayer | null>(() => loadJson<LogPlayer | null>(KEYS.lastPlayer, null));
+	const [areaLevel, setAreaLevel] = useState<number | null>(null);
+	const [deaths, setDeaths] = useState<Record<string, number>>(() => loadJson(deathsKey(activeCharacter), {}));
+	const [notices, setNotices] = useState<string[]>([]);
 
 	const appRef = useRef<HTMLDivElement>(null);
 
@@ -97,6 +111,12 @@ function App() {
 	const activeZone = activeAct.zones[activeZoneIndex];
 	const isZoneDone = activeZone ? isZoneComplete(activeZone, completed) : false;
 	const perm = useMemo(() => permSummary(activeAct, completed), [activeAct, completed]);
+
+	// Aviso de nível: só aparece fora da faixa sem penalidade (cidade não conta).
+	const levelWarning =
+		warnings === "on" && logPlayer && areaLevel !== null
+			? { ...levelStatus(logPlayer.level, areaLevel), player: logPlayer.level, area: areaLevel }
+			: null;
 
 	// "Até aqui" só aparece se alguma área antes da atual ainda tem o caminho principal aberto.
 	const canCatchUp = useMemo(() => {
@@ -129,6 +149,20 @@ function App() {
 	useEffect(() => {
 		localStorage.setItem(KEYS.autodetect, autodetect);
 	}, [autodetect]);
+	useEffect(() => {
+		localStorage.setItem(KEYS.warnings, warnings);
+	}, [warnings]);
+	useEffect(() => {
+		if (logPlayer) localStorage.setItem(KEYS.lastPlayer, JSON.stringify(logPlayer));
+	}, [logPlayer]);
+	useEffect(() => {
+		localStorage.setItem(deathsKey(activeCharacter), JSON.stringify(deaths));
+	}, [deaths, activeCharacter]);
+	useEffect(() => {
+		if (notices.length === 0) return;
+		const id = setTimeout(() => setNotices([]), NOTICE_MS);
+		return () => clearTimeout(id);
+	}, [notices]);
 	useEffect(() => {
 		localStorage.setItem(KEYS.autocompleteOnLeave, autocompleteOnLeave);
 	}, [autocompleteOnLeave]);
@@ -176,6 +210,13 @@ function App() {
 		localStorage.setItem(KEYS.learnedAreas, JSON.stringify(learnedMap));
 	}, [learnedMap]);
 
+	const [learnedNames, setLearnedNames] = useState<Record<string, string>>(() =>
+		loadJson<Record<string, string>>(KEYS.learnedNames, {})
+	);
+	useEffect(() => {
+		localStorage.setItem(KEYS.learnedNames, JSON.stringify(learnedNames));
+	}, [learnedNames]);
+
 	const [pendingUnmapped, setPendingUnmapped] = useState<{ raw: string; at: number } | null>(null);
 	useEffect(() => {
 		if (!pendingUnmapped) return;
@@ -197,6 +238,23 @@ function App() {
 	const autodetectRef = useRef(autodetect);
 	const autocompleteOnLeaveRef = useRef(autocompleteOnLeave);
 	const lastIdSwitchAtRef = useRef(0);
+	const lastIdAtRef = useRef(0);
+	const learnedNamesRef = useRef(learnedNames);
+	const warningsRef = useRef(warnings);
+	const logPlayerRef = useRef(logPlayer);
+	const deathsRef = useRef(deaths);
+	useEffect(() => {
+		learnedNamesRef.current = learnedNames;
+	}, [learnedNames]);
+	useEffect(() => {
+		warningsRef.current = warnings;
+	}, [warnings]);
+	useEffect(() => {
+		logPlayerRef.current = logPlayer;
+	}, [logPlayer]);
+	useEffect(() => {
+		deathsRef.current = deaths;
+	}, [deaths]);
 	useEffect(() => {
 		completedRef.current = completed;
 	}, [completed]);
@@ -218,6 +276,7 @@ function App() {
 				setLastDetected({ label, at: now });
 				return;
 			}
+			const from = trackerRef.current.trail[trackerRef.current.trail.length - 1];
 			const step = enterArea(
 				campaign,
 				trackerRef.current,
@@ -236,6 +295,25 @@ function App() {
 				completedRef.current = apply(completedRef.current);
 				setCompleted(apply);
 			}
+			if (warningsRef.current === "on" && step.left.length > 0) {
+				const lines: string[] = [];
+				for (const hit of step.left) {
+					const left = zoneAt(hit);
+					if (!left) continue;
+					const missed = missedBonuses(left, completedRef.current);
+					if (missed.length > 0)
+						lines.push(`Ficou para trás em ${zoneDisplayName(left)}: ${missed.map(shortTaskLabel).join(", ")}`);
+				}
+				if (step.target && step.target.actId !== from.actId) {
+					const prevAct = campaign.find((a) => a.id === from.actId);
+					if (prevAct) {
+						const p = permSummary(prevAct, completedRef.current);
+						const died = prevAct.zones.reduce((n, z) => n + (deathsRef.current[z.id] ?? 0), 0);
+						lines.push(`${prevAct.label} fechado: bônus ${p.done}/${p.total} · ${died} ${died === 1 ? "morte" : "mortes"}`);
+					}
+				}
+				if (lines.length > 0) setNotices(lines.slice(-3));
+			}
 			const zone = step.target ? zoneAt(step.target) : undefined;
 			setLastDetected({ label: zone ? `${zoneDisplayName(zone)} (${label})` : label, at: now });
 			if (step.target) {
@@ -245,9 +323,12 @@ function App() {
 			}
 		};
 
-		const unsubArea = window.overlay?.onAreaId((raw) => {
+		const unsubArea = window.overlay?.onAreaId((raw, level) => {
 			const now = Date.now();
 			lastAreaIdRef.current = raw;
+			lastIdAtRef.current = now;
+			// Cidade e esconderijo não têm monstros: não comparam nível.
+			setAreaLevel(/_town$|hideout/i.test(raw) ? null : level);
 			const detection = detectAreaId(zoneIndex, learnedRef.current, raw);
 			if (detection.action === "learn" || detection.action === "unknown") {
 				setLastDetected({ label: raw, at: now, unknown: true });
@@ -262,15 +343,46 @@ function App() {
 
 		const unsubName = window.overlay?.onZoneEntered((name) => {
 			const now = Date.now();
-			const detection = detectName(zoneIndex, name, now, lastIdSwitchAtRef.current);
+			const learned = learnNameFor(name, lastAreaIdRef.current, now, lastIdAtRef.current);
+			if (learned && learnedNamesRef.current[learned[0]] !== learned[1]) {
+				const [key, raw] = learned;
+				learnedNamesRef.current = { ...learnedNamesRef.current, [key]: raw };
+				setLearnedNames(learnedNamesRef.current);
+			}
+			const detection = detectName(
+				zoneIndex,
+				name,
+				now,
+				lastIdSwitchAtRef.current,
+				learnedNamesRef.current,
+				learnedRef.current
+			);
 			if (detection.action !== "enter") return;
 			setPendingUnmapped(null);
 			enter(detection.candidates, name, now);
 		});
 
+		const unsubLevel = window.overlay?.onLevelUp(({ name, level }) => {
+			const next = { name, level };
+			logPlayerRef.current = next;
+			setLogPlayer(next);
+		});
+
+		// Morte de outro jogador do grupo não conta.
+		const unsubDeath = window.overlay?.onDeath(({ name }) => {
+			const me = logPlayerRef.current?.name;
+			if (me && me !== name) return;
+			const here = trackerRef.current.trail[trackerRef.current.trail.length - 1];
+			const zone = here ? zoneAt(here) : undefined;
+			if (!zone) return;
+			setDeaths((d) => ({ ...d, [zone.id]: (d[zone.id] ?? 0) + 1 }));
+		});
+
 		return () => {
 			unsubArea?.();
 			unsubName?.();
+			unsubLevel?.();
+			unsubDeath?.();
 		};
 	}, []);
 
@@ -359,6 +471,7 @@ function App() {
 		trackerRef.current = initialTracker({ actId: next.actId, zoneIndex: next.zoneByAct[next.actId] ?? 0 });
 		setActiveCharacter(name);
 		setCompleted(nextCompleted);
+		setDeaths(loadJson(deathsKey(name), {}));
 		setActiveActId(next.actId);
 		setActiveZoneByAct(next.zoneByAct);
 	};
@@ -377,6 +490,7 @@ function App() {
 		if (!characters[name]) return;
 		localStorage.removeItem(progressKey(name));
 		localStorage.removeItem(zoneByActKey(name));
+		localStorage.removeItem(deathsKey(name));
 		setCharacters((cs) => {
 			const next = { ...cs };
 			delete next[name];
@@ -420,8 +534,10 @@ function App() {
 	const handleResetCharacter = () => {
 		localStorage.removeItem(progressKey(activeCharacter));
 		localStorage.removeItem(zoneByActKey(activeCharacter));
+		localStorage.removeItem(deathsKey(activeCharacter));
 		trackerRef.current = initialTracker({ actId: campaign[0].id, zoneIndex: 0 });
 		setCompleted({});
+		setDeaths({});
 		setActiveActId(campaign[0].id);
 		setActiveZoneByAct({});
 	};
@@ -449,12 +565,14 @@ function App() {
 			<OverlayHeader
 				act={activeAct}
 				perm={perm}
+				levelWarning={levelWarning && levelWarning.kind !== "ok" ? levelWarning : null}
 				clickThrough={clickThrough}
 				onToggleClickThrough={toggleClickThrough}
 				settingsOpen={settingsOpen}
 				onOpenSettings={() => setSettingsOpen((o) => !o)}
 				onCloseApp={() => window.overlay?.closeApp()}
 			/>
+			{notices.length > 0 && !settingsOpen && <NoticeBar lines={notices} onClose={() => setNotices([])} />}
 			{pendingUnmapped && (
 				<div className="learnBanner" data-testid="learn-banner" data-always-interactive="true">
 					<div className="learnBanner__body">
@@ -484,6 +602,8 @@ function App() {
 				<SettingsPanel
 					autodetect={autodetect}
 					autocompleteOnLeave={autocompleteOnLeave}
+					warnings={warnings}
+					onWarningsChange={setWarnings}
 					clientLogPath={clientLogPath}
 					defaultClientLogPath={defaultClientLogPath}
 					lastDetected={lastDetected}
@@ -528,6 +648,7 @@ function App() {
 							<ZoneCard
 								zone={activeZone}
 								completed={completed}
+								deaths={deaths[activeZone.id] ?? 0}
 								onToggleTask={toggleTask}
 								autocompleteOnLeave={autocompleteOnLeave}
 							/>

@@ -1,4 +1,4 @@
-import { resolveAreaId, resolveName, type ZoneHit, type ZoneIndex } from "./zoneResolve";
+import { normalizeName, resolveAreaId, resolveName, type ZoneHit, type ZoneIndex } from "./zoneResolve";
 
 // Depois de trocar de área pelo ID, o nome da mesma entrada chega logo em
 // seguida no log; ele é ignorado por este tempo para não brigar com o ID.
@@ -22,8 +22,29 @@ export function detectAreaId(index: ZoneIndex, learned: Record<string, string>, 
 	return isLearnable(rawId) ? { action: "learn", raw: rawId } : { action: "unknown", raw: rawId };
 }
 
-export function detectName(index: ZoneIndex, name: string, now: number, lastIdSwitchAt: number): Detection {
+// learnedNames: nome da cena (normalizado) → ID visto logo antes dele. Serve
+// para o cliente em português, cujo nome das áreas o guia não conhece: quando
+// o jogo volta a uma instância que já existe ele pode mandar só o nome.
+export function detectName(
+	index: ZoneIndex,
+	name: string,
+	now: number,
+	lastIdSwitchAt: number,
+	learnedNames: Record<string, string> = {},
+	learnedAreas: Record<string, string> = {}
+): Detection {
 	if (now - lastIdSwitchAt < NAME_IGNORE_MS) return { action: "ignore" };
-	const candidates = resolveName(index, name);
+	let candidates = resolveName(index, name);
+	if (candidates.length === 0) {
+		const raw = learnedNames[normalizeName(name)];
+		if (raw) candidates = resolveAreaId(index, learnedAreas, raw);
+	}
 	return candidates.length > 0 ? { action: "enter", candidates } : { action: "ignore" };
+}
+
+// O nome da cena que chega logo depois de um ID é o nome daquela área.
+export function learnNameFor(name: string, rawId: string, now: number, lastIdAt: number): [string, string] | null {
+	if (!rawId || now - lastIdAt >= NAME_IGNORE_MS) return null;
+	const key = normalizeName(name);
+	return key ? [key, rawId] : null;
 }
